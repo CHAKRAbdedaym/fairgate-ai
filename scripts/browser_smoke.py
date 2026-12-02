@@ -21,9 +21,7 @@ with sync_playwright() as p:
     response = page.request.post(BASE + "/api/demo/reset")
     assert response.ok, response.text()
     page.goto(BASE, wait_until="networkidle")
-    expect(
-        page.get_by_role("heading", name="Campaign confidence starts here.")
-    ).to_be_visible()
+    expect(page.get_by_role("heading", name="Governance overview")).to_be_visible()
     page.screenshot(path=str(OUT / "overview-1920.png"), full_page=True)
     for title, path in [
         ("Campaigns", "/campaigns"),
@@ -36,7 +34,9 @@ with sync_playwright() as p:
         page.locator("nav").get_by_role("link", name=title, exact=True).click()
         expect(page).to_have_url(BASE + path)
         expect(page.locator("main")).to_be_visible()
-    expect(page.get_by_text("Salesforce Not Connected", exact=True)).to_be_visible()
+    expect(
+        page.get_by_role("heading", name="Salesforce Not Connected", exact=True)
+    ).to_be_visible()
     page.locator("nav").get_by_role("link", name="Live Demo", exact=True).click()
     expect(page.get_by_role("heading", name="When AI Audits AI.")).to_be_visible()
     expect(page.get_by_text("100 synthetic contacts", exact=True)).to_be_visible()
