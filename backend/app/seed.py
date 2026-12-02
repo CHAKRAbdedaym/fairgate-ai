@@ -9,6 +9,12 @@ MAIN_COPY = "Join Digital Future Morocco 2027!\n100% guaranteed employment after
 def seed(db, reset=False):
     if reset:
         for cls in [
+            IntegrationEvent,
+            AgentMessage,
+            AgentConversation,
+            SyncOperation,
+            SalesforceMapping,
+            ConsentEvidence,
             AuditEvent,
             Approval,
             RemediationProposal,

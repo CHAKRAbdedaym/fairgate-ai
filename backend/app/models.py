@@ -27,7 +27,7 @@ class Contact(Base):
     __tablename__ = "contacts"
     id = Column(Integer, primary_key=True)
     name = Column(String(160))
-    email = Column(String(250), unique=True)
+    email = Column(String(250))
     preferred_language = Column(String(10))
     marketing_email_consent = Column(Boolean, nullable=True)
     consent_source = Column(String(160))
@@ -138,4 +138,108 @@ class AuditEvent(Base):
     )
     event_type = Column(String(80))
     details = Column(JSON)
+    timestamp = Column(String(40), default=now)
+
+
+class AuthSession(Base):
+    __tablename__ = "auth_sessions"
+    id = Column(
+        String(64), primary_key=True
+    )  # SHA256 of opaque cookie; not the cookie itself
+    csrf = Column(String(64))
+    organization_id = Column(String(30))
+    user_id = Column(String(30))
+    display_name = Column(String(160))
+    permissions = Column(JSON, default=list)
+    encrypted_tokens = Column(Text)
+    expires_at = Column(Integer)
+    created_at = Column(String(40), default=now)
+
+
+class OAuthState(Base):
+    __tablename__ = "oauth_states"
+    id = Column(String(64), primary_key=True)
+    encrypted_verifier = Column(Text)
+    expires_at = Column(Integer)
+
+
+class IntegrationEvent(Base):
+    __tablename__ = "integration_events"
+    id = Column(Integer, primary_key=True)
+    operation = Column(String(50))
+    status = Column(String(30))
+    campaign_id = Column(Integer, nullable=True)
+    organization_id = Column(String(30))
+    actor = Column(String(160))
+    external_id = Column(String(30))
+    details = Column(JSON, default=dict)
+    timestamp = Column(String(40), default=now)
+
+
+class SalesforceMapping(Base):
+    __tablename__ = "salesforce_mappings"
+    id = Column(Integer, primary_key=True)
+    organization_id = Column(String(30), nullable=False)
+    external_id = Column(String(30), nullable=False)
+    campaign_id = Column(
+        Integer, ForeignKey("campaigns.id", ondelete="CASCADE"), unique=True
+    )
+    source_modified_at = Column(String(50))
+    content_external_id = Column(String(30))
+    content_version = Column(Integer)
+    source_fingerprint = Column(String(64))
+    imported_at = Column(String(40), default=now)
+    last_synced_at = Column(String(40))
+    sync_status = Column(String(30), default="imported")
+    __table_args__ = (UniqueConstraint("organization_id", "external_id"),)
+
+
+class ConsentEvidence(Base):
+    __tablename__ = "consent_evidence"
+    id = Column(Integer, primary_key=True)
+    contact_id = Column(Integer, ForeignKey("contacts.id", ondelete="CASCADE"))
+    channel = Column(String(20))
+    state = Column(String(20))
+    source = Column(String(250))
+    timestamp = Column(String(50))
+    reference = Column(Text)
+    external_id = Column(String(30))
+    organization_id = Column(String(30))
+    __table_args__ = (UniqueConstraint("organization_id", "external_id"),)
+
+
+class SyncOperation(Base):
+    __tablename__ = "sync_operations"
+    id = Column(Integer, primary_key=True)
+    approval_id = Column(
+        Integer, ForeignKey("approvals.id", ondelete="CASCADE"), unique=True
+    )
+    organization_id = Column(String(30))
+    external_key = Column(String(120), unique=True)
+    status = Column(String(30), default="pending")
+    result = Column(JSON, default=dict)
+    updated_at = Column(String(40), default=now)
+
+
+class AgentConversation(Base):
+    __tablename__ = "agent_conversations"
+    id = Column(String(40), primary_key=True)
+    owner_session = Column(String(64))
+    organization_id = Column(String(30))
+    external_session_id = Column(String(120))
+    campaign_id = Column(Integer, nullable=True)
+    sequence = Column(Integer, default=0)
+    status = Column(String(20), default="active")
+    created_at = Column(String(40), default=now)
+
+
+class AgentMessage(Base):
+    __tablename__ = "agent_messages"
+    id = Column(Integer, primary_key=True)
+    conversation_id = Column(
+        String(40), ForeignKey("agent_conversations.id", ondelete="CASCADE")
+    )
+    role = Column(String(20))
+    text = Column(Text)
+    response_payload = Column(JSON, default=dict)
     timestamp = Column(String(40), default=now)
