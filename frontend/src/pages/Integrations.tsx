@@ -82,13 +82,14 @@ export default function Integrations() {
               Disconnect
             </button>
           ) : (
-            <a
+            <button
               className="btn"
-              href="/api/auth/login"
-              aria-disabled={!status?.settings.salesforce_configured}
+              disabled={!status?.settings.salesforce_configured || settings?.mode !== 'connected'}
+              title="Salesforce sign-in requires the isolated connected environment."
+              onClick={() => window.location.assign('/api/auth/login')}
             >
               Sign in with Salesforce
-            </a>
+            </button>
           )
         }
       />

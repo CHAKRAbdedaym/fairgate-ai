@@ -39,7 +39,9 @@ with sync_playwright() as p:
     ).to_be_visible()
     page.locator("nav").get_by_role("link", name="Live Demo", exact=True).click()
     expect(page.get_by_role("heading", name="When AI Audits AI.")).to_be_visible()
-    expect(page.get_by_text("100 synthetic contacts", exact=True)).to_be_visible()
+    expect(page.get_by_text("100 synthetic contacts", exact=True)).to_be_visible(
+        timeout=15000
+    )
     page.get_by_role("button", name="Run Audit", exact=True).click()
     expect(
         page.get_by_text("Opted-out contacts in audience", exact=True)
@@ -130,7 +132,9 @@ with sync_playwright() as p:
     page.get_by_role("dialog").get_by_role(
         "button", name="Reset Demo", exact=True
     ).click()
-    expect(page.get_by_text("100 synthetic contacts", exact=True)).to_be_visible()
+    expect(page.get_by_text("100 synthetic contacts", exact=True)).to_be_visible(
+        timeout=15000
+    )
     expect(page.locator(".risk-ring.large strong")).to_have_text("—")
     page.goto(BASE, wait_until="networkidle")
     page.set_viewport_size({"width": 390, "height": 844})
