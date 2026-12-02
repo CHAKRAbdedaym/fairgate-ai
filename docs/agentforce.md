@@ -1,17 +1,78 @@
-# Proposed Agentforce custom action contract
+# FAIRGATE Governance Agent — source and verification boundary
 
-**Proposed — not operational.** No Agentforce org, action registration, Named Credential or authenticated public gateway was available. The local demo does not pretend to execute Agentforce.
+## Current state
 
-An org administrator can wrap the FAIRGATE OpenAPI endpoints with an Apex invocable custom action and Named Credential to an authenticated FAIRGATE gateway. The gateway must authorize org, campaign and reviewer scopes and operate an isolated connected database. Do not expose the unauthenticated loopback demo API publicly.
+The repository contains seven Apex invocable actions, an Agent Script authoring bundle, an authenticated restricted bridge and a real Salesforce Agent API frontend/backend integration. Local HTTP/service tests pass. **The agent has not been compiled, published, activated or exercised in a live authorized org.** No successful conversation is fabricated when Salesforce is unavailable. Metadata conversion is not agent deployment evidence.
 
-Suggested action `AuditMarketingCampaign`:
+Salesforce's [current Agentforce DX workflow](https://developer.salesforce.com/docs/ai/agentforce/guide/agent-dx-nga-author-agent.html) uses an `AiAuthoringBundle` containing `.agent` and `.bundle-meta.xml` files, then validation/publication in an authorized org. The installed CLI supports those commands. `salesforce/force-app/main/default/aiAuthoringBundles/FairgateGovernance` is the implementation source; its runtime compilation and any org-specific user configuration remain pending.
 
-- Input: `campaignId` (internal integer from an authorized CRM mapping), `requestedBy` (authenticated principal, never supplied as an authoritative plain-text reviewer).
-- Invoke `POST /api/campaigns/{campaignId}/audits`.
-- HTTP 202 result: `id`, `campaign_id`, `campaign_version`, `status=waiting`, `agent_states`.
-- Poll `GET /api/audits/{id}`; output completed status, risk score, explainable findings, blocking issues and version.
-- Recommend remediation via `POST /api/audits/{id}/remediation`; never apply corrections or approve silently.
-- Human review through a separate authenticated UI. An agent cannot grant the human approval action. No send or activation endpoint exists.
-- Expected errors: 404 unauthorized/not-found at gateway, 409 stale/invalid transition, 422 validation, 503 persistence unavailable. Connected mode returns 403 on unconfigured local reviewer/audit mutation routes until an authenticated integration is implemented.
+## Agent capabilities and enforcement
 
-Use the deployed OpenAPI as the source of truth, minimize contact fields in action outputs, redact secrets, set HTTP timeouts, and audit the invoking principal. Standard CRM Campaign imports do not imply Marketing Cloud Journey support.
+| Invocable Apex class | Restricted backend operation |
+| --- | --- |
+| FairgateGetCampaign | get_campaign |
+| FairgateRunAudit | run_audit |
+| FairgateGetAuditStatus | get_audit_status |
+| FairgateExplainFindings | explain_findings |
+| FairgateGetRemediation | get_remediation |
+| FairgateCompareVersions | compare_versions |
+| FairgateCheckEligibility | check_eligibility |
+
+Each action takes an authorized Salesforce Campaign ID and returns success, actual result JSON or a safe failure. The Apex helper uses `with sharing`, USER_MODE Campaign lookup, the `Fairgate_Agent_Actions` permission and a Named Credential callout. Campaigns must first be explicitly imported into FAIRGATE. Without campaign context/ID the agent asks for one; native latest-campaign discovery is not yet implemented.
+
+The restricted bridge exposes no approve/reject, edit, correction application, recipient modification, consent write, reset, synchronization or message-delivery operation. Model instructions also prohibit inventing findings/evidence, overriding policy and claiming a score certifies legal compliance, but endpoint restrictions are the enforceable boundary. A returned audit ID and status must come from an actual persisted execution. Recommendations remain unapplied proposals.
+
+## Secure local bridge setup
+
+After configuring connected mode and signing in, start the main application, then the restricted proxy:
+
+```bash
+.venv/bin/python -m uvicorn scripts.bridge_proxy:app --host 127.0.0.1 --port 8001 --no-access-log
+```
+
+Use an official, legitimate free HTTPS development tunnel pointed **only** at `http://127.0.0.1:8001`, for example the [Cloudflare TryCloudflare quick tunnel workflow](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/trycloudflare/). No tunnel has been started as part of the local implementation. Verify current free limits before starting; no account/billing/paid plan is authorized here. Quick tunnels are development-only; their hostname can change between runs.
+
+Do not expose port 8000 or 3001. Only POST `/actions` should be reachable through the public edge; `/api/demo/reset`, `/docs` and all administrative routes must return 404. The proxy forwards the bearer credential to `/bridge/actions`, where the configured token and org binding are checked.
+
+In official Salesforce Setup:
+
+1. Create External Credential `FairgateBridgeAuth` with a custom authentication protocol and named principal `BridgePrincipal`.
+2. Configure a protected authentication parameter for the long `AGENT_BRIDGE_TOKEN` generated by the local configuration tool. Use a custom Authorization header `Bearer <protected token>` through the External Credential; never put the token in source/Apex/chat.
+3. Create Named Credential `FairgateBridge` with the actual HTTPS edge URL and associate it with that External Credential. The Apex endpoint is `callout:FairgateBridge/actions`.
+4. Grant External Credential Principal Access only to authorized users/permission sets which can invoke the agent actions. Confirm the real execution user has the custom permission and Campaign access.
+5. Verify a restricted action using the actual Named Credential before agent publication. Retrieve secret-free credential metadata after verification if useful; do not retrieve/commit secret authentication material.
+
+These steps have not been completed because no authorized org is available yet. Named/External Credential secrets require local or official Setup entry; do not claim a credential is connected merely because its name exists.
+
+## Publish and exercise the agent
+
+After deploying Apex/permissions and configuring the bridge:
+
+```bash
+cd salesforce
+../scripts/sf.sh agent validate authoring-bundle --api-name FairgateGovernance --target-org fairgate-dev
+../scripts/sf.sh agent publish authoring-bundle --api-name FairgateGovernance --target-org fairgate-dev
+```
+
+Inspect current command help and org output for any required publication/version flags. Use the returned agent identity/version and activate the custom agent in Salesforce Setup or the supported `sf agent activate` command. Do not select “Agentforce (Default)”: Salesforce documents that type as unsupported by the [Agent API](https://developer.salesforce.com/docs/ai/agentforce/guide/agent-api-get-started.html).
+
+The source currently requests a new agent user using the CLI's supported template convention; actual user entitlement/provisioning must be checked before publishing. Reuse an appropriate authorized agent user where the free org requires it. Local conversion does not prove those users or licenses exist.
+
+Configure the returned activated ID as `AGENTFORCE_AGENT_ID` through the local terminal configuration. Human OAuth tokens must be JWT-based and include the appropriate Agent API scopes. FAIRGATE starts API sessions with `bypassUser=false` so calls use the actual authorized human identity. See [Agent API examples](https://developer.salesforce.com/docs/ai/agentforce/guide/agent-api-examples.html).
+
+The Agentforce screen starts sessions, posts synchronous messages, persists real response payloads and history, shows recorded backend tool events, and ends sessions. It does not render a scripted fallback. Failed/uncertain message requests mark the conversation failed and require a new session; sequence numbers are not silently retried. Quota errors are surfaced honestly.
+
+## Required live evidence, still outstanding
+
+Execute the following in the authorized org before marking Agentforce complete:
+
+1. Select/import the actual synthetic Salesforce campaign.
+2. Start the real activated agent from FAIRGATE.
+3. Ask it to audit the campaign using its Salesforce ID.
+4. Show the Apex/bridge invocation, persisted local audit ID and actual findings.
+5. Ask why approval is blocked and verify the explanation references stored findings.
+6. Review/apply corrections manually in FAIRGATE, re-audit and approve as the authenticated reviewer.
+7. Explicitly sync evidence and inspect resulting Salesforce custom-object records.
+8. Record agent ID/version, timestamps, actual tool events and sanitized test results; never tokens or verification codes.
+
+No part of the agent may independently approve, edit consent or deliver marketing messages. Without this real evidence the status remains implemented source and local/mock-tested, not deployed/live-verified.

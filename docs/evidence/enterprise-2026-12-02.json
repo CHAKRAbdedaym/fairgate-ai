@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-02",
+  "backend_tests": {"passed": 76, "failed": 0, "warning": "Upstream Starlette/AnyIO deprecation"},
+  "production_build": {"passed": true},
+  "production_dependency_audit": {"vulnerabilities": 0, "patched_router": "7.18.7"},
+  "local_browser": {"original_journey": "passed", "enterprise_screens": "passed", "javascript_errors": [], "viewport_widths": [1920, 390]},
+  "salesforce_cli": {"version": "2.146.3", "node": "22.22.3", "authenticated_orgs": 0, "source_conversion": "passed"},
+  "live_org": {"verified": false, "blocker": "No authorized org. User must finish official signup and browser authorization."},
+  "live_agentforce": {"verified": false, "compiler_error": "NamedOrgNotFoundError: No authorization information found for fairgate-dev"},
+  "automated_signup_attempt": {"submitted": false, "verification_email_requested": false, "blocker": "Official form scripts did not initialize in automated browser; opened official signup in regular browser for personal completion."},
+  "messages_sent": 0
+}
