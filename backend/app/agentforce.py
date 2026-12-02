@@ -37,28 +37,21 @@ class AgentClient:
     def call(self, method, path, body=None):
         if not self.sf.token:
             self.sf.authenticate()
+        headers = {
+            "Authorization": "Bearer " + self.sf.token,
+            "Content-Type": "application/json",
+        }
+        if method == "DELETE":
+            headers["x-session-end-reason"] = "UserRequest"
         try:
             r = self.sf.client.request(
-                method,
-                self.base + path,
-                headers={
-                    "Authorization": "Bearer " + self.sf.token,
-                    "Content-Type": "application/json",
-                },
-                json=body,
-                timeout=60,
+                method, self.base + path, headers=headers, json=body, timeout=60
             )
             if r.status_code == 401:
                 self.sf.authenticate()
+                headers["Authorization"] = "Bearer " + self.sf.token
                 r = self.sf.client.request(
-                    method,
-                    self.base + path,
-                    headers={
-                        "Authorization": "Bearer " + self.sf.token,
-                        "Content-Type": "application/json",
-                    },
-                    json=body,
-                    timeout=60,
+                    method, self.base + path, headers=headers, json=body, timeout=60
                 )
             if r.status_code == 429:
                 raise HTTPException(
@@ -238,9 +231,7 @@ def end(id: str, request: Request, db=Depends(get_db)):
     c = owned(db, id, s)
     client = AgentClient(s, db)
     try:
-        client.call(
-            "DELETE", f"/sessions/{c.external_session_id}", {"reason": "UserRequest"}
-        )
+        client.call("DELETE", f"/sessions/{c.external_session_id}")
         c.status = "ended"
         db.commit()
         return {"status": "ended"}

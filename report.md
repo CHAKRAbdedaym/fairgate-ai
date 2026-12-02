@@ -225,13 +225,13 @@ Demo URL: `http://127.0.0.1:3001/demo`; API: `http://127.0.0.1:8000`; docs: `/do
 
 ## 12. Executed checks and outstanding work
 
-Baseline: 42 tests, build and original Chrome journey passed before major changes. Enterprise checks currently record **76 passing backend tests**, production build and two passing real-Chrome/local-service journeys. Enterprise browser tests cover all 11 routes at 390px, truthful unavailable integrations, evidence downloads and an explicitly injected HTTP error. CLI 2.146.3 works under Node 22.22.3; source-to-metadata conversion and XML parsing pass. The router was upgraded to patched 7.18.7; the production dependency audit reports zero vulnerabilities.
+Baseline: 42 tests, build and original Chrome journey passed before major changes. Enterprise checks currently record **77 passing backend tests**, production build and two passing real-Chrome/local-service journeys. Enterprise browser tests cover all 11 routes at 390px, truthful unavailable integrations, evidence downloads and an explicitly injected HTTP error. CLI 2.146.3 works under Node 22.22.3; source-to-metadata conversion and XML parsing pass. The router was upgraded to patched 7.18.7; the production dependency audit reports zero vulnerabilities.
 
 External integrations in tests are clearly mocked; no mocked result proves a live org. See `docs/verification.md` and tracked evidence for current test results and exact blockers.
 
 Remaining live acceptance work:
 
-1. Finish the user's official free Developer Edition signup/email verification and authorize CLI.
+1. Confirm that the user’s reported new account includes a Developer Edition org, identify its domain, and complete CLI authorization.
 2. Check actual free entitlements, API usage, Agent API availability and user permissions.
 3. Deploy/compile/test the Apex/DX source; resolve actual org validation output.
 4. Configure ECA, local secrets, human OAuth, Named/External Credential and restricted HTTPS edge.

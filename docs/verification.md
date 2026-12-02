@@ -11,7 +11,7 @@ Date: 2 December 2026. These categories distinguish executed local checks from e
 
 ## Enterprise implementation, executed locally
 
-- Backend: **76 passed**, one upstream Starlette/AnyIO warning. Includes original policy/version/remediation workflow and new encrypted sessions, PKCE/state binding, CSRF, role denial, revoked review permission, forged reviewer rejection, consent mapping, CRM import/refresh, pagination, source-change sync blocking, idempotent and rejected writeback, bridge restrictions, actual saved bridge findings, mocked Agent API contract/history/failure behavior, PDF/JSON evidence, non-destructive migrations, unknown-language placeholder prevention, and shared-contact invalidation.
+- Backend: **77 passed**, one upstream Starlette/AnyIO warning. Includes original policy/version/remediation workflow and new encrypted sessions, PKCE/state binding, CSRF, role denial, revoked review permission, forged reviewer rejection, consent mapping, CRM import/refresh, pagination, source-change sync blocking, idempotent and rejected writeback, bridge restrictions, actual saved bridge findings, mocked Agent API contract/history/failure behavior, PDF/JSON evidence, non-destructive migrations, unknown-language placeholder prevention, and shared-contact invalidation.
 - TypeScript + Vite production build: **passed** after frontend refactor. React Router was upgraded to patched 7.18.7; production dependency audit reports zero vulnerabilities. Relevant checks were repeated after the change.
 - Original full Chrome journey against the changed UI and actual local backend: **passed** after updating the overview/integration selectors for the new UI. Calculated audience 100→70, score 100→0, human approval, reload persistence, campaign creation/edit/search and reset all work.
 - Enterprise Chrome checks against the actual local backend: **passed**. Agentforce unavailable state is truthful; unconfigured CRM operations are disabled; PDF and JSON downloads contain real persisted data; all 11 routes fit a 390px viewport; mobile navigation works. One explicit HTTP 503 transport injection verifies the UI error state. No uncaught JavaScript errors.
@@ -29,8 +29,8 @@ Salesforce/Agentforce transports in unit tests are explicitly mocked. They verif
 
 | Check | State | Evidence/blocker |
 | --- | --- | --- |
-| Free Developer Edition account | Pending signup/verification | User is a first-time Salesforce user; official signup flow is being prepared |
-| Authenticated org access | Blocked | CLI org list returned zero authenticated organizations |
+| Free Developer Edition account | Pending signup/verification | User reports account creation in regular Chrome; Developer Edition org/domain and authorization still require verification |
+| Authenticated org access | Blocked | CLI org list returned zero authenticated organizations; first official browser login attempt ended with SOCKET_TIMEOUT |
 | Live Apex deployment/tests | Not executed | Requires authorized development org |
 | Agent Script compilation | Blocked | CLI returns `NamedOrgNotFoundError`: no authorization information for `fairgate-dev` |
 | Agent publication/activation | Not executed | Needs successful compile, permissions and org entitlements |

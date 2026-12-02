@@ -770,3 +770,24 @@ def test_offline_seed_uses_migrations_and_is_idempotent(tmp_path):
             db.exec_driver_sql("SELECT version_num FROM alembic_version").scalar()
             == "0003_contact_identity"
         )
+
+
+def test_agent_end_uses_salesforce_required_header(encrypted):
+    from backend.app.agentforce import AgentClient
+
+    adapter = AgentClient()
+    adapter.sf.token = "unit-agent-token"
+
+    def handle(request):
+        assert request.method == "DELETE"
+        assert request.headers["x-session-end-reason"] == "UserRequest"
+        assert not request.content
+        return httpx.Response(200, json={"messages": [{"type": "SessionEnded"}]})
+
+    adapter.sf.client.close()
+    adapter.sf.client = httpx.Client(transport=httpx.MockTransport(handle))
+    assert (
+        adapter.call("DELETE", "/sessions/unit-session")["messages"][0]["type"]
+        == "SessionEnded"
+    )
+    adapter.close()
