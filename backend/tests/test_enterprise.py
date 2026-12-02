@@ -748,3 +748,25 @@ def test_contact_migration_preserves_campaign_membership(tmp_path):
             "INSERT INTO contacts (id,name,email) VALUES (2,'Another','preserve@example.invalid')"
         )
         connection.commit()
+
+
+def test_offline_seed_uses_migrations_and_is_idempotent(tmp_path):
+    import subprocess, sys
+
+    path = tmp_path / "offline-seed.db"
+    env = {**os.environ, "APP_MODE": "demo", "DATABASE_URL": "sqlite:///" + str(path)}
+    for _ in range(2):
+        run = subprocess.run(
+            [sys.executable, "-m", "backend.app.seed"],
+            env=env,
+            capture_output=True,
+            text=True,
+        )
+        assert run.returncode == 0, run.stderr
+    engine = create_engine("sqlite:///" + str(path))
+    with engine.connect() as db:
+        assert db.exec_driver_sql("SELECT count(*) FROM contacts").scalar() == 100
+        assert (
+            db.exec_driver_sql("SELECT version_num FROM alembic_version").scalar()
+            == "0003_contact_identity"
+        )

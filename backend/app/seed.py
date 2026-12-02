@@ -114,7 +114,14 @@ if __name__ == "__main__":
     import sys
     from .db import Base, engine, Session
 
-    Base.metadata.create_all(engine)
+    from .migrations import upgrade
+    from .config import mode
+
+    if mode() != "demo":
+        raise SystemExit(
+            "Offline demo seeding/reset is disabled in connected mode. Use the explicit authorized Salesforce synthetic seed instead."
+        )
+    upgrade(engine)
     with Session() as db:
         seed(db, reset="--reset" in sys.argv)
     print("Synthetic demo data ready.")
