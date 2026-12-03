@@ -1,6 +1,7 @@
 """User-bound Salesforce client and explicit content/consent mapping."""
 
 import hashlib, json, os, re, time
+from datetime import datetime, timezone
 import httpx
 from fastapi import HTTPException
 from sqlalchemy import select
@@ -439,7 +440,8 @@ def writeback(adapter, db, session, approval_id):
                     "content": c.marketing_content,
                     "subject": c.subject,
                     "variants": c.language_variants,
-                    "original_audit_id": a.id,
+                    "original_audit_id": original_audit.id if original_audit else a.id,
+                    "approved_audit_id": a.id,
                 },
                 ensure_ascii=False,
             ),
@@ -476,7 +478,10 @@ def writeback(adapter, db, session, approval_id):
             "Audit__r": {"External_Key__c": key},
             "Decision__c": p.decision,
             "Reviewer__c": p.reviewer,
-            "Reviewed_At__c": p.timestamp,
+            "Reviewed_At__c": datetime.fromisoformat(p.timestamp)
+            .astimezone(timezone.utc)
+            .isoformat(timespec="milliseconds")
+            .replace("+00:00", "Z"),
             "Comments__c": p.comments,
             "Version__c": p.campaign_version,
         },

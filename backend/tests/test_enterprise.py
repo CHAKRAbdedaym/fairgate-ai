@@ -181,6 +181,61 @@ def test_actual_agent_http_contract_and_message_persistence(client, encrypted):
     assert calls[1][2]["message"]["sequenceId"] == 1
 
 
+def test_agent_message_releases_governance_lock_and_blocks_parallel_send(
+    client, encrypted
+):
+    from backend.app import agentforce
+    from backend.app.main import LOCK
+    from concurrent.futures import ThreadPoolExecutor
+
+    encrypted.setenv("AGENTFORCE_AGENT_ID", "0Xx000000000001AAA")
+    login(client, encrypted, ["read", "chat"])
+
+    def call(self, method, path, body=None):
+        if path.endswith("/messages"):
+
+            def bridge_thread():
+                acquired = LOCK.acquire(timeout=0.5)
+                if acquired:
+                    LOCK.release()
+                return acquired
+
+            with ThreadPoolExecutor(max_workers=1) as pool:
+                assert pool.submit(bridge_thread).result(
+                    timeout=2
+                ), "Agent action callback deadlocked"
+            with Session() as db:
+                row = db.scalar(
+                    select(AgentConversation).where(
+                        AgentConversation.external_session_id == "mock-lock-session"
+                    )
+                )
+                assert row.status == "sending"
+                conversation_id = row.id
+            assert (
+                client.post(
+                    f"/api/agentforce/sessions/{conversation_id}/messages",
+                    json={"text": "parallel"},
+                ).status_code
+                == 409
+            )
+            assert (
+                client.delete(f"/api/agentforce/sessions/{conversation_id}").status_code
+                == 409
+            )
+            return {"messages": [{"message": "Controlled regression fixture"}]}
+        return {"sessionId": "mock-lock-session"}
+
+    encrypted.setattr(agentforce.AgentClient, "call", call)
+    conversation_id = client.post("/api/agentforce/sessions", json={}).json()["id"]
+    response = client.post(
+        f"/api/agentforce/sessions/{conversation_id}/messages", json={"text": "audit"}
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["status"] == "active"
+    assert response.json()["sequence"] == 1
+
+
 def test_agent_failures_do_not_fabricate_response(client, encrypted):
     from backend.app import agentforce
     from fastapi import HTTPException
@@ -456,6 +511,7 @@ def test_writeback_is_idempotent_and_includes_resolved_findings(client, monkeypa
         r = writeback(source, db, s, p["id"])
         assert r["stored"] and r["records"] == 6
         assert calls[0]["allOrNone"] and "Resolved__c" in json.dumps(calls)
+        assert calls[0]["compositeRequest"][-1]["body"]["Reviewed_At__c"].endswith("Z")
         assert writeback(source, db, s, p["id"])["idempotent"] and len(calls) == 1
 
 
@@ -768,7 +824,7 @@ def test_offline_seed_uses_migrations_and_is_idempotent(tmp_path):
         assert db.exec_driver_sql("SELECT count(*) FROM contacts").scalar() == 100
         assert (
             db.exec_driver_sql("SELECT version_num FROM alembic_version").scalar()
-            == "0003_contact_identity"
+            == "0004_conversation_owner"
         )
 
 
@@ -791,3 +847,91 @@ def test_agent_end_uses_salesforce_required_header(encrypted):
         == "SessionEnded"
     )
     adapter.close()
+
+
+def test_connection_status_uses_authenticated_api_and_reports_failure(
+    client, encrypted
+):
+    login(client, encrypted, ["read"])
+    encrypted.setattr(UserSalesforce, "request", lambda *a, **k: {})
+    response = client.get("/api/integrations/status")
+    assert response.json()["salesforce"]["state"] == "connected"
+    assert response.json()["salesforce"]["connected"] is True
+
+    def unavailable(*a, **k):
+        raise ConnectorError("Salesforce request timed out")
+
+    encrypted.setattr(UserSalesforce, "request", unavailable)
+    response = client.get("/api/integrations/status")
+    assert response.json()["salesforce"]["state"] == "connection_error"
+    assert response.json()["salesforce"]["connected"] is False
+
+
+def test_conversation_history_survives_login_without_cross_user_access(
+    client, encrypted
+):
+    login(client, encrypted, ["read", "chat"])
+    with Session() as db:
+        db.add(
+            AgentConversation(
+                id="owned-history",
+                owner_session="expired-owner-session",
+                owner_user_id=USER,
+                organization_id=ORG,
+                external_session_id="synthetic-session",
+                status="ended",
+            )
+        )
+        db.add(
+            AgentConversation(
+                id="another-users-history",
+                owner_session="different-session",
+                owner_user_id="005000000000999AAA",
+                organization_id=ORG,
+                external_session_id="other-synthetic-session",
+                status="ended",
+            )
+        )
+        db.commit()
+    response = client.get("/api/agentforce/sessions")
+    assert response.status_code == 200
+    assert [c["id"] for c in response.json()] == ["owned-history"]
+    response = client.get("/api/agentforce/sessions/owned-history")
+    assert response.status_code == 200
+    assert "owner_session" not in response.json()
+    assert "external_session_id" not in response.json()
+    assert (
+        client.get("/api/agentforce/sessions/another-users-history").status_code == 404
+    )
+
+
+def test_agent_context_uses_actual_recipient_totals(client, encrypted):
+    from backend.app import agentforce
+
+    login(client, encrypted, ["read", "chat"])
+    encrypted.setenv("AGENTFORCE_AGENT_ID", "0Xx000000000001AAA")
+    encrypted.setattr(UserSalesforce, "campaign", lambda self, id: {"Id": id})
+    with Session() as db:
+        campaign = db.get(Campaign, 1)
+        campaign.external_id = CRM
+        db.commit()
+    payloads = []
+
+    def call(self, method, path, body=None):
+        if path.endswith("/messages"):
+            payloads.append(body["message"]["text"])
+            return {"messages": [{"message": "Unit fixture; not an AI response"}]}
+        return {"sessionId": "context-unit-test"}
+
+    encrypted.setattr(agentforce.AgentClient, "call", call)
+    conversation = client.post(
+        "/api/agentforce/sessions", json={"campaign_id": 1}
+    ).json()
+    response = client.post(
+        f"/api/agentforce/sessions/{conversation['id']}/messages",
+        json={"text": "Show audience"},
+    )
+    assert response.status_code == 200, response.text
+    assert '"recipient_count": 100' in payloads[0]
+    assert '"eligible_count": 70' in payloads[0]
+    assert "Never infer totals from overlapping findings" in payloads[0]

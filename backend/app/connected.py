@@ -50,13 +50,44 @@ def connection_status(request: Request, db=Depends(get_db)):
         try:
             s = session_for(request, db)
             result["salesforce"].update(
-                {
-                    "state": "authentication_required",
-                    "organization_id": s.organization_id,
-                    "identity": s.display_name,
-                    "status": "Signed in — run a live connection check",
-                }
+                {"organization_id": s.organization_id, "identity": s.display_name}
             )
+            adapter = UserSalesforce(s, db)
+            try:
+                adapter.request("GET", f"/services/data/{adapter.version}/limits")
+                result["salesforce"].update(
+                    {
+                        "connected": True,
+                        "state": "connected",
+                        "status": "Connected — authenticated API verified",
+                    }
+                )
+            except HTTPException as error:
+                result["salesforce"].update(
+                    {
+                        "connected": False,
+                        "state": (
+                            "expired_revoked"
+                            if error.status_code == 401
+                            else "permission_denied"
+                        ),
+                        "status": str(error.detail),
+                    }
+                )
+            except ConnectorError as error:
+                result["salesforce"].update(
+                    {
+                        "connected": False,
+                        "state": (
+                            "permission_denied"
+                            if "403" in str(error)
+                            else "connection_error"
+                        ),
+                        "status": str(error),
+                    }
+                )
+            finally:
+                adapter.close()
         except HTTPException:
             pass
     return result

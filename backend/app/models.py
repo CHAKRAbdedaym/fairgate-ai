@@ -225,6 +225,7 @@ class AgentConversation(Base):
     __tablename__ = "agent_conversations"
     id = Column(String(40), primary_key=True)
     owner_session = Column(String(64))
+    owner_user_id = Column(String(30), nullable=True)
     organization_id = Column(String(30))
     external_session_id = Column(String(120))
     campaign_id = Column(Integer, nullable=True)

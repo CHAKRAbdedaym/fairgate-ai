@@ -151,7 +151,7 @@ def login(db=Depends(get_db)):
         "response_type": "code",
         "client_id": os.environ["SALESFORCE_CLIENT_ID"],
         "redirect_uri": os.getenv(
-            "SALESFORCE_REDIRECT_URI", "http://127.0.0.1:3001/api/auth/callback"
+            "SALESFORCE_REDIRECT_URI", "http://localhost:3001/api/auth/callback"
         ),
         "scope": "api refresh_token openid chatbot_api sfap_api",
         "state": state,
@@ -205,7 +205,7 @@ def callback(
         "grant_type": "authorization_code",
         "client_id": os.environ["SALESFORCE_CLIENT_ID"],
         "redirect_uri": os.getenv(
-            "SALESFORCE_REDIRECT_URI", "http://127.0.0.1:3001/api/auth/callback"
+            "SALESFORCE_REDIRECT_URI", "http://localhost:3001/api/auth/callback"
         ),
         "code": code,
         "code_verifier": verifier,
@@ -268,7 +268,7 @@ def callback(
     )
     db.commit()
     response = RedirectResponse(
-        os.getenv("FRONTEND_ORIGIN", "http://127.0.0.1:3001") + "/integrations",
+        os.getenv("FRONTEND_ORIGIN", "http://localhost:3001") + "/integrations",
         status_code=303,
     )
     response.set_cookie(

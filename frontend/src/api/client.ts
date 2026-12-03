@@ -22,7 +22,7 @@ export class ApiError extends Error {
 }
 export async function api<T = any>(path: string, method = 'GET', body?: unknown): Promise<T> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), path.includes('/agentforce/') ? 70000 : 25000);
+  const timer = setTimeout(() => controller.abort(), path.includes('/agentforce/') ? 70000 : path.includes('/integrations/') ? 90000 : 25000);
   try {
     const response = await fetch('/api' + path, {
       method,

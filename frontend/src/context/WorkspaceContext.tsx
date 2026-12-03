@@ -3,6 +3,7 @@ import { client, setCsrf, api } from '../api/client';
 import type { Identity, Settings } from '../api/types';
 interface Context {
   identity: Identity;
+  error: string;
   settings: Settings | null;
   selected: number;
   setSelected: (id: number) => void;
@@ -18,17 +19,26 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   });
   const [settings, setSettings] = useState<Settings | null>(null);
   const [selected, setSelected] = useState(1);
+  const [error, setError] = useState('');
   async function reloadIdentity() {
-    const [user, config] = await Promise.all([client.identity(), client.settings()]);
-    setIdentity(user);
-    setCsrf(user.csrf_token);
-    setSettings(config);
+    setError('');
+    try {
+      const [user, config] = await Promise.all([client.identity(), client.settings()]);
+      setIdentity(user);
+      setCsrf(user.csrf_token);
+      setSettings(config);
+    } catch (error) {
+      setError((error as Error).message);
+      throw error;
+    }
   }
   useEffect(() => {
     reloadIdentity().catch(() => {});
   }, []);
   return (
-    <Workspace.Provider value={{ identity, settings, selected, setSelected, reloadIdentity }}>
+    <Workspace.Provider
+      value={{ identity, settings, selected, setSelected, reloadIdentity, error }}
+    >
       {children}
     </Workspace.Provider>
   );

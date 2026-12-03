@@ -28,6 +28,29 @@ for folder, name, text in [
     (directory / name).write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n' + text + "\n"
     )
+# This component is ignored by Git because retrieval may populate consumer credentials.
+policy = (
+    root / "extlClntAppGlobalOauthSets" / "FairgateClientGlobal.ecaGlblOauth-meta.xml"
+)
+if not policy.exists():
+    policy.parent.mkdir(exist_ok=True)
+    policy.write_text(
+        """<?xml version="1.0" encoding="UTF-8"?>
+<ExtlClntAppGlobalOauthSettings xmlns="http://soap.sforce.com/2006/04/metadata">
+<callbackUrl>http://localhost:3001/api/auth/callback</callbackUrl>
+<externalClientApplication>FairgateClient</externalClientApplication>
+<isConsumerSecretOptional>true</isConsumerSecretOptional>
+<isIntrospectAllTokens>false</isIntrospectAllTokens>
+<isNamedUserJwtEnabled>true</isNamedUserJwtEnabled>
+<isPkceRequired>true</isPkceRequired>
+<isSecretRequiredForRefreshToken>false</isSecretRequiredForRefreshToken>
+<label>FAIRGATE Local OAuth</label>
+<shouldRotateConsumerKey>false</shouldRotateConsumerKey>
+<shouldRotateConsumerSecret>false</shouldRotateConsumerSecret>
+</ExtlClntAppGlobalOauthSettings>
+"""
+    )
+    policy.chmod(0o600)
 print(
-    "Generated secret-free ECA metadata. Deploy it, then use official Salesforce Setup for callback, PKCE, JWT-based user access tokens and local consumer-secret access. Global OAuth metadata is ignored by Git."
+    "Generated ECA header/scopes and preserved or initialized private global OAuth policy. Deploy all three component types; keep global metadata out of Git. Use public S256 PKCE and JWT user tokens for the local connected workspace."
 )

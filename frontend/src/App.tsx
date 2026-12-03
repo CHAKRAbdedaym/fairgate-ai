@@ -24,7 +24,7 @@ import Integrations from './pages/Integrations';
 import Agentforce from './pages/Agentforce';
 import Reports from './pages/Reports';
 import Settings from './pages/Settings';
-import { Loading } from './components/UI';
+import { Loading, Alert } from './components/UI';
 const links = [
   ['/', 'Overview', LayoutDashboard],
   ['/campaigns', 'Campaigns', Megaphone],
@@ -39,7 +39,7 @@ const links = [
   ['/demo', 'Live Demo', Play],
 ] as const;
 export default function App() {
-  const { identity, settings } = useWorkspace();
+  const { identity, settings, error, reloadIdentity } = useWorkspace();
   const [open, setOpen] = useState(false);
   const location = useLocation();
   const title =
@@ -140,7 +140,17 @@ export default function App() {
         </header>
         <main className="enterprise-main">
           {!settings ? (
-            <Loading />
+            error ? (
+              <section className="panel sign-in-wall">
+                <h1>Workspace unavailable</h1>
+                <Alert error={error} />
+                <button className="btn" onClick={() => reloadIdentity().catch(() => {})}>
+                  Retry connection
+                </button>
+              </section>
+            ) : (
+              <Loading />
+            )
           ) : (
             <Routes>
               <Route path="/" element={protectedPage(<Overview />)} />

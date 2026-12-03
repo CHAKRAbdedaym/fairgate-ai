@@ -57,7 +57,7 @@ commands = [
 ]
 children = []
 print(
-    f"\nFAIRGATE AI · http://127.0.0.1:{web}/demo\nAPI docs · http://127.0.0.1:{api}/docs\nSelected available ports: frontend {web}, backend {api}\n",
+    f"\nFAIRGATE AI · http://localhost:{web}/demo\nAPI docs · http://127.0.0.1:{api}/docs\nSelected available ports: frontend {web}, backend {api}\n",
     flush=True,
 )
 try:

@@ -12,6 +12,7 @@ export default function Agentforce() {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [history, setHistory] = useState<Conversation[]>([]);
   const [events, setEvents] = useState<IntegrationEvent[]>([]);
   useEffect(() => {
     client
@@ -19,11 +20,18 @@ export default function Agentforce() {
       .then(setCampaigns)
       .catch((e) => setError(e.message));
   }, []);
+  async function loadHistory() {
+    if (identity.authenticated && identity.permissions.includes('chat')) {
+      setHistory(await api<Conversation[]>('/agentforce/sessions'));
+    }
+  }
+  useEffect(() => { loadHistory().catch((e) => setError(e.message)); }, [identity.authenticated]);
   async function perform(fn: () => Promise<Conversation>) {
     setBusy(true);
     setError('');
     try {
       setConversation(await fn());
+      await loadHistory();
       const e = await api<{ events: IntegrationEvent[] }>('/integrations/events');
       setEvents(
         e.events.filter((x) => x.operation === 'agent_action' || x.operation === 'agent_message'),
@@ -45,6 +53,7 @@ export default function Agentforce() {
         description="Real Salesforce conversations grounded in persisted campaign actions."
       />
       <Alert error={error} />
+      <p className="info-note">Agentforce generates assistance and can make mistakes. Verify counts, saved changes, and approval eligibility in the audit records. Deterministic policy checks control approval.</p>
       <div className="agentforce-layout">
         <Panel
           title="FAIRGATE Governance Agent"
@@ -172,6 +181,17 @@ export default function Agentforce() {
               <Link className="text-button" to={'/campaigns/' + selected}>
                 Open campaign review
               </Link>
+            </div>
+          </Panel>
+          <Panel title="Conversation history" description="Your persisted Salesforce agent conversations.">
+            <div className="event-list">
+              {history.map((item) => (
+                <button className="text-button" key={item.id} disabled={busy}
+                  onClick={() => { if (item.campaign_id) setSelected(item.campaign_id); perform(() => client.conversation(item.id)); }}>
+                  Campaign {item.campaign_id || 'none'} · {item.status} · {item.id.slice(0, 8)}
+                </button>
+              ))}
+              {!history.length && <p>No conversations recorded for your identity.</p>}
             </div>
           </Panel>
           <Panel

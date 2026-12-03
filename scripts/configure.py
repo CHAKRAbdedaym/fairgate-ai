@@ -40,8 +40,8 @@ values.update(
         "APP_MODE": "connected",
         "DATABASE_URL": "sqlite:///./backend/fairgate-connected.db",
         "COOKIE_SECURE": "false",
-        "FRONTEND_ORIGIN": "http://127.0.0.1:3001",
-        "SALESFORCE_REDIRECT_URI": "http://127.0.0.1:3001/api/auth/callback",
+        "FRONTEND_ORIGIN": "http://localhost:3001",
+        "SALESFORCE_REDIRECT_URI": "http://localhost:3001/api/auth/callback",
         "CORS_ORIGINS": "http://127.0.0.1:3001,http://localhost:3001",
         "SALESFORCE_WRITE_ENABLED": "false",
         "SALESFORCE_API_VERSION": "v66.0",
@@ -55,5 +55,5 @@ with p.open("w") as f:
         f.write(k + "='" + (v or "").replace("\\", "\\\\").replace("'", "\\'") + "'\n")
 os.chmod(p, 0o600)
 print(
-    "Saved local configuration. Review server policy before setting SALESFORCE_WRITE_ENABLED=true. Sign in through /api/auth/login after starting the app. Use 127.0.0.1 consistently so cookies match the callback host."
+    "Saved local configuration. Review server policy before setting SALESFORCE_WRITE_ENABLED=true. Sign in through /api/auth/login after starting the app. Use localhost consistently so cookies match the callback host."
 )

@@ -91,6 +91,23 @@ with sync_playwright() as p:
     expect(page.get_by_role("alert")).to_contain_text(
         "Controlled browser test: CRM service unavailable"
     )
+    page.unroute("**/api/campaigns")
+    page.route(
+        "**/api/settings",
+        lambda r: r.fulfill(
+            status=503,
+            content_type="application/json",
+            body='{"detail":"Controlled browser test: configuration unavailable"}',
+        ),
+    )
+    page.goto(base + "/", wait_until="networkidle")
+    expect(page.get_by_role("heading", name="Workspace unavailable")).to_be_visible()
+    expect(page.get_by_role("alert")).to_contain_text("configuration unavailable")
+    page.unroute("**/api/settings")
+    page.get_by_role("button", name="Retry connection").click()
+    expect(page.get_by_role("heading", name="Governance overview")).to_be_visible(
+        timeout=15000
+    )
     assert not errors, errors
     browser.close()
 result = {

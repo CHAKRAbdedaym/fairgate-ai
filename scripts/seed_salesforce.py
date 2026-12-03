@@ -2,7 +2,7 @@
 Uses an existing Salesforce CLI OAuth login; never prints tokens. No marketing sends.
 """
 
-import argparse, json, subprocess, sys
+import argparse, json, subprocess, os, sys
 from pathlib import Path
 import httpx
 from datetime import datetime, timezone
@@ -23,6 +23,7 @@ raw = subprocess.run(
         "--json",
     ],
     capture_output=True,
+    env={**os.environ, "SF_TEMP_SHOW_SECRETS": "true"},
     text=True,
 )
 if raw.returncode:
@@ -97,7 +98,11 @@ with httpx.Client(
             "Evidence_JSON__c": "[]",
         },
     )
-    timestamp = datetime.now(timezone.utc).isoformat()
+    timestamp = (
+        datetime.now(timezone.utc)
+        .isoformat(timespec="milliseconds")
+        .replace("+00:00", "Z")
+    )
     for i in range(1, 101):
         contact = upsert(
             "Contact",

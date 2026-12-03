@@ -3,7 +3,7 @@ Does not start an agent or consume model generations. Full Agentforce workflow e
 must be captured separately after an authorized interactive session.
 """
 
-import argparse, json, subprocess
+import argparse, json, subprocess, os
 from pathlib import Path
 import httpx
 
@@ -22,6 +22,7 @@ r = subprocess.run(
         "--json",
     ],
     capture_output=True,
+    env={**os.environ, "SF_TEMP_SHOW_SECRETS": "true"},
     text=True,
 )
 if r.returncode:
