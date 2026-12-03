@@ -53,7 +53,7 @@ These steps were completed against the authorized org. They are reproducible usi
 
 `configure_bridge.py` verifies the Developer Edition and exact configured org, creates the External/Named Credential, stores the bearer token as an encrypted custom authentication parameter, and updates the endpoint. Tokens are read only from private `.env`/CLI memory and never printed. `Fairgate_BridgeAccess` grants principal access; deploy it after creating the credential, and assign it to the reviewer and dedicated agent user. Never add a literal bearer token to Apex or metadata.
 
-The optional `scripts/bridge_tunnel.py` uses localhost.run as an SSH fallback, pins its official published host-key fingerprint, supervises reconnection, and updates the Named Credential after domain rotation. Use one bridge provider at a time. Free domains and shared capacity are development constraints; Cloudflare is the currently verified provider.
+The optional `scripts/bridge_tunnel.py` uses localhost.run as an SSH fallback, pins its official published host-key fingerprint, supervises reconnection, and updates the Named Credential after domain rotation. Use one bridge provider at a time. Free domains and shared capacity are development constraints; Both providers have live evidence; the resumed runtime uses the SSH fallback while Cloudflare provisioning is rate-limited.
 
 ## Publish and exercise the agent
 

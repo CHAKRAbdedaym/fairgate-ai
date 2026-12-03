@@ -60,3 +60,5 @@ Free tunnels are temporary development infrastructure, require a running machine
 ## Resume check on 3 December
 
 After an interrupted runtime stopped the services, the frontend/backend/proxy were restarted. API health returned HTTP 200 in connected mode with delivery disabled. The backend suite again passed 81 tests and the production build passed after bounding the activity list. Cloudflare quick-tunnel provisioning then returned HTTP 429; the free SSH fallback was attempted. Earlier successful live receipts remain evidence of executed functionality, not a guarantee of present tunnel availability. Owner OAuth sessions expire after eight hours and may require signing in again.
+
+The resumed SSH fallback successfully updated the Salesforce Named Credential. An actual FairgateGetCampaign call through Salesforce → Named Credential → SSH bridge → persisted backend returned HTTP 200 and success=true. All three local services are running; a new owner browser sign-in may be required after session expiration.

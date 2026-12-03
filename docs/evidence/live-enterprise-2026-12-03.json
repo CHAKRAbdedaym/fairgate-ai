@@ -420,5 +420,12 @@
       "live_salesforce": false,
       "live_agentforce": false
     }
+  },
+  "resume_check": {
+    "http_status": 200,
+    "action_success": true,
+    "action": "FairgateGetCampaign",
+    "provider": "localhost.run",
+    "cloudflare_provisioning_http_status": 429
   }
 }
