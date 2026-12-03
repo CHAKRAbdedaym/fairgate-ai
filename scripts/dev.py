@@ -14,6 +14,7 @@ load_dotenv()
 def free_port(preferred):
     for port in range(preferred, preferred + 30):
         with socket.socket() as sock:
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
             try:
                 sock.bind(("127.0.0.1", port))
                 return port
@@ -55,6 +56,13 @@ commands = [
     ],
     ["npm", "run", "dev", "--prefix", "frontend", "--", "--port", str(web)],
 ]
+
+
+def terminate(*_):
+    raise KeyboardInterrupt
+
+
+signal.signal(signal.SIGTERM, terminate)
 children = []
 print(
     f"\nFAIRGATE AI · http://localhost:{web}/demo\nAPI docs · http://127.0.0.1:{api}/docs\nSelected available ports: frontend {web}, backend {api}\n",

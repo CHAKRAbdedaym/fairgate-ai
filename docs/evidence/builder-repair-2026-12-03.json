@@ -1,0 +1,187 @@
+{
+  "campaign_id": "701Qy00002VS8MLIA1",
+  "agent_id": "0XxQy000003IPsfKAG",
+  "agent_version": 2,
+  "before": {
+    "agent_UserExternalCredential_grants": 0,
+    "default_agent_response": "Campaign action error reproduced"
+  },
+  "change": "BridgeAccess grants UserExternalCredential read; principal access retained. View All rejected by free license and not granted.",
+  "after": {
+    "bypassUser": true,
+    "actual_agent_messages": [
+      "Here are the current details of your marketing campaign (Salesforce Campaign ID: 701Qy00002VS8MLIA1):\n\nCampaign Name: Digital Future Morocco 2027\nSubject: Votre avenir commence ici\nStatus: review_ready\nAudience (recipient count): 70\nMarketing Content: Join Digital Future Morocco 2027! Career-focused learning and practical skills. Register today and transform your future.\n\nIf you need explanations of governance findings, recommended corrections, or eligibility checks, let me know how you would like to proceed."
+    ]
+  },
+  "launcher": {
+    "command": ".venv/bin/python scripts/start.py",
+    "full_stop_and_restart_verified": true,
+    "duplicate_launcher_rejected": true,
+    "readiness_after_restart": {
+      "url": "https://3689d4fc76f5a4.app.lhr.life",
+      "ready": true,
+      "message": "Tunnel reachable; Salesforce configuration verified",
+      "checked_at": 1796305126.2256694
+    }
+  },
+  "tests": {
+    "backend_passed": 81,
+    "frontend_build": "passed"
+  },
+  "seven_live_actions": [
+    {
+      "action": "FairgateGetCampaign",
+      "success": true,
+      "result": {
+        "campaign_id": 1,
+        "salesforce_campaign_id": "701Qy00002VS8MLIA1",
+        "version": 3,
+        "ui_path": "/campaigns/1",
+        "messages_sent": 0,
+        "result": {
+          "name": "Digital Future Morocco 2027",
+          "subject": "Votre avenir commence ici",
+          "marketing_content": "Join Digital Future Morocco 2027!\nCareer-focused learning and practical skills.\nRegister today and transform your future.",
+          "status": "review_ready",
+          "recipient_count": 70
+        }
+      }
+    },
+    {
+      "action": "FairgateRunAudit",
+      "success": true,
+      "result": {
+        "campaign_id": 1,
+        "salesforce_campaign_id": "701Qy00002VS8MLIA1",
+        "version": 3,
+        "ui_path": "/campaigns/1",
+        "messages_sent": 0,
+        "result": {
+          "id": 11,
+          "status": "waiting",
+          "campaign_version": 3,
+          "agent_states": {
+            "Consent Guardian": "waiting",
+            "Claim Verifier": "waiting",
+            "Inclusion Auditor": "waiting",
+            "Remediation Coordinator": "waiting",
+            "Governance Gate": "waiting"
+          }
+        }
+      }
+    },
+    {
+      "action": "FairgateGetAuditStatus",
+      "success": true,
+      "result": {
+        "campaign_id": 1,
+        "salesforce_campaign_id": "701Qy00002VS8MLIA1",
+        "version": 3,
+        "ui_path": "/campaigns/1",
+        "messages_sent": 0,
+        "result": {
+          "audit_id": 11,
+          "status": "completed",
+          "risk_score": 0,
+          "campaign_version": 3,
+          "findings": []
+        }
+      }
+    },
+    {
+      "action": "FairgateExplainFindings",
+      "success": true,
+      "result": {
+        "campaign_id": 1,
+        "salesforce_campaign_id": "701Qy00002VS8MLIA1",
+        "version": 3,
+        "ui_path": "/campaigns/1",
+        "messages_sent": 0,
+        "result": {
+          "audit_id": 11,
+          "status": "completed",
+          "risk_score": 0,
+          "campaign_version": 3,
+          "findings": []
+        }
+      }
+    },
+    {
+      "action": "FairgateGetRemediation",
+      "success": true,
+      "result": {
+        "campaign_id": 1,
+        "salesforce_campaign_id": "701Qy00002VS8MLIA1",
+        "version": 3,
+        "ui_path": "/campaigns/1",
+        "messages_sent": 0,
+        "result": {
+          "original_content": "Join Digital Future Morocco 2027!\nCareer-focused learning and practical skills.\nRegister today and transform your future.",
+          "proposed_content": "Join Digital Future Morocco 2027!\nCareer-focused learning and practical skills.\nRegister today and transform your future.",
+          "excluded_recipients": [],
+          "proposed_language_variants": {
+            "ar": "اكتشف فرص التعلم وتطوير المهارات العملية.\nاطّلع على تفاصيل البرنامج ومتطلبات التسجيل.\nالنتائج المهنية تختلف حسب الظروف الفردية."
+          },
+          "corrections": [],
+          "applied": false,
+          "human_action_required": true
+        }
+      }
+    },
+    {
+      "action": "FairgateCompareVersions",
+      "success": true,
+      "result": {
+        "campaign_id": 1,
+        "salesforce_campaign_id": "701Qy00002VS8MLIA1",
+        "version": 3,
+        "ui_path": "/campaigns/1",
+        "messages_sent": 0,
+        "result": {
+          "revisions": [
+            {
+              "version": 1,
+              "subject": "Votre avenir commence ici",
+              "marketing_content": "Join Digital Future Morocco 2027!\n100% guaranteed employment after graduation.\nRegister today and transform your future.",
+              "language_variants": {},
+              "recipient_count": 100
+            },
+            {
+              "version": 2,
+              "subject": "Votre avenir commence ici",
+              "marketing_content": "Join Digital Future Morocco 2027!\nCareer-focused learning and practical skills.\nRegister today and transform your future.",
+              "language_variants": {
+                "ar": "اكتشف فرص التعلم وتطوير المهارات العملية. اطّلع على تفاصيل البرنامج ومتطلبات التسجيل. النتائج المهنية تختلف حسب الظروف الفردية."
+              },
+              "recipient_count": 70
+            },
+            {
+              "version": 3,
+              "subject": "Votre avenir commence ici",
+              "marketing_content": "Join Digital Future Morocco 2027!\nCareer-focused learning and practical skills.\nRegister today and transform your future.",
+              "language_variants": {
+                "ar": "اكتشف فرص التعلم وتطوير المهارات العملية.\nاطّلع على تفاصيل البرنامج ومتطلبات التسجيل.\nالنتائج المهنية تختلف حسب الظروف الفردية."
+              },
+              "recipient_count": 70
+            }
+          ]
+        }
+      }
+    },
+    {
+      "action": "FairgateCheckEligibility",
+      "success": true,
+      "result": {
+        "campaign_id": 1,
+        "salesforce_campaign_id": "701Qy00002VS8MLIA1",
+        "version": 3,
+        "ui_path": "/campaigns/1",
+        "messages_sent": 0,
+        "result": {
+          "eligible": true,
+          "human_approval_required": true
+        }
+      }
+    }
+  ]
+}

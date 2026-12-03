@@ -87,3 +87,11 @@ Execute the following in the authorized org before marking Agentforce complete:
 8. Record agent ID/version, timestamps, actual tool events and sanitized test results; never tokens or verification codes.
 
 The owner completed OAuth and human approval interactively; the actual Salesforce audit, findings and approval records were queried after writeback. No part of the agent can independently approve, edit consent or deliver marketing messages.
+
+## One-command startup and Builder credential access
+
+Run `.venv/bin/python scripts/start.py` from the repository root. It starts the frontend, API, restricted proxy and supervised free SSH tunnel. The supervisor updates Salesforce after hostname rotation, retries configuration/network failures, and performs a real Salesforce Get Campaign call before writing `ready: true` to `artifacts/runtime/bridge-status.json`. Runtime logs are in `artifacts/runtime/`. Ctrl-C stops its process groups. A second launcher is rejected; unrelated listeners are preserved. After reboot, run the same command. Personal Salesforce login/MFA can still require the owner.
+
+The Builder agent's dedicated user needs both external principal access and `UserExternalCredential` read access. The original BridgeAccess permission set supplied the former but omitted the latter; the human administrator's implicit permissions masked that gap in human-context calls. BridgeAccess now explicitly grants read access, deployed successfully on the existing org. The free agent license rejected View All permission, so it is not granted. See Salesforce's official [User External Credentials guidance](https://help.salesforce.com/s/articleView?id=xcloud.nc_user_external_credentials.htm&language=en_US&type=5).
+
+`verify_actions.py --get-only` checks actual Salesforce→Apex→Named Credential→public bridge→FastAPI connectivity. With `--include-audit` it exercises all seven existing invocables against the presenter campaign; it refuses to launch a new audit on pending/approved versions. It never approves, sends, or activates anything. `action_execution_status=success` means only that Apex executed; the action's separate `success` value and actual returned data must also succeed.

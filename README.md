@@ -101,3 +101,11 @@ Browser screenshots/downloads are in ignored `artifacts/`. A manually triggered 
 ## Limits that remain
 
 The connected setup has real-org evidence, but remains a development prototype. Free HTTPS tunnel hostnames change when restarted and require updating the Named Credential. Agentforce responses can be inaccurate; deterministic audits and human decisions remain authoritative. Unrelated Salesforce sample-app tests fail; FAIRGATE's targeted Apex tests pass. Single-org workspace readers share imported data; per-campaign local ACLs, multi-tenancy, durable jobs and production hosting are not implemented. Legacy form state retains broad types. PDF Arabic shaping is limited; JSON preserves multilingual evidence. No paid AI API is used.
+
+## Start the complete connected development environment
+
+```bash
+.venv/bin/python scripts/start.py
+```
+
+Open http://localhost:3001. This command supervises the app, restricted proxy and free HTTPS SSH tunnel, updates the Salesforce endpoint automatically, retries failures, and verifies a real Get Campaign call. No manual tunnel URL copying is needed. Readiness and logs: `artifacts/runtime/`. Stop older service copies before switching to this launcher; unknown processes are never killed. See [Agentforce startup and permissions](docs/agentforce.md#one-command-startup-and-builder-credential-access).

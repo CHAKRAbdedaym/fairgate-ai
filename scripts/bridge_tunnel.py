@@ -4,7 +4,8 @@ FAIRGATE's Named Credential after a free-domain rotation. No paid plan or accoun
 Start scripts.bridge_proxy separately on 127.0.0.1:8001 before running this command.
 """
 
-import argparse, base64, hashlib, os, re, signal, subprocess, sys, time
+import argparse, base64, hashlib, os, re, signal, subprocess, sys, time, threading, json
+import httpx
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -54,6 +55,101 @@ def main():
 
     signal.signal(signal.SIGINT, stop)
     signal.signal(signal.SIGTERM, stop)
+    latest_url = ""
+    configured_url = ""
+    state_file = ROOT / "artifacts/runtime/bridge-status.json"
+    state_file.parent.mkdir(parents=True, exist_ok=True)
+
+    def publish(ready, message):
+        temp = state_file.with_suffix(".tmp")
+        temp.write_text(
+            json.dumps(
+                {
+                    "url": latest_url,
+                    "ready": ready,
+                    "message": message,
+                    "checked_at": time.time(),
+                }
+            )
+        )
+        temp.replace(state_file)
+
+    def configure_worker():
+        nonlocal configured_url
+        while not stopped:
+            url = latest_url
+            if url:
+                try:
+                    response = httpx.post(url + "/actions", json={}, timeout=12)
+                    if response.status_code != 403:
+                        publish(
+                            False,
+                            "Public bridge unavailable; waiting for tunnel recovery",
+                        )
+                    elif configured_url != url:
+                        publish(False, "Configuring and verifying Salesforce")
+                        configured = subprocess.run(
+                            [
+                                sys.executable,
+                                str(ROOT / "scripts/configure_bridge.py"),
+                                "--target-org",
+                                args.target_org,
+                                "--url",
+                                url,
+                            ],
+                            cwd=ROOT,
+                            capture_output=True,
+                            text=True,
+                            timeout=150,
+                        )
+                        verified = None
+                        if configured.returncode == 0:
+                            verified = subprocess.run(
+                                [
+                                    sys.executable,
+                                    str(ROOT / "scripts/verify_actions.py"),
+                                    "--target-org",
+                                    args.target_org,
+                                    "--get-only",
+                                ],
+                                cwd=ROOT,
+                                capture_output=True,
+                                text=True,
+                                timeout=150,
+                            )
+                        if (
+                            latest_url == url
+                            and verified is not None
+                            and verified.returncode == 0
+                        ):
+                            configured_url = url
+                            publish(True, "Real Salesforce Get Campaign call passed")
+                            print(
+                                "Salesforce bridge READY: actual Get Campaign verified.",
+                                flush=True,
+                            )
+                        else:
+                            publish(
+                                False,
+                                "Salesforce configuration/verification failed; automatic retry pending. CLI authorization may need renewal.",
+                            )
+                            print(
+                                "Bridge not ready: configuration/verification failed; retrying automatically.",
+                                flush=True,
+                            )
+                    else:
+                        publish(
+                            True, "Tunnel reachable; Salesforce configuration verified"
+                        )
+                except (httpx.HTTPError, subprocess.TimeoutExpired):
+                    publish(False, "Network timeout; automatic retry pending")
+            for _ in range(10):
+                if stopped:
+                    break
+                time.sleep(1)
+
+    worker = threading.Thread(target=configure_worker, daemon=True)
+    worker.start()
     while not stopped:
         command = [
             "ssh",
@@ -91,27 +187,8 @@ def main():
             if found and found.group(0) != previous:
                 previous = found.group(0)
                 print("Restricted development bridge:", previous, flush=True)
-                configured = subprocess.run(
-                    [
-                        sys.executable,
-                        str(ROOT / "scripts/configure_bridge.py"),
-                        "--target-org",
-                        args.target_org,
-                        "--url",
-                        previous,
-                    ],
-                    cwd=ROOT,
-                    capture_output=True,
-                    text=True,
-                )
-                print(
-                    (
-                        "Salesforce Named Credential updated."
-                        if configured.returncode == 0
-                        else "Named Credential update failed. Integration unavailable until configuration succeeds; inspect local CLI/network and rerun."
-                    ),
-                    flush=True,
-                )
+                latest_url = previous
+                publish(False, "New tunnel hostname; Salesforce update pending")
             if stopped:
                 break
         process.wait()
@@ -121,6 +198,7 @@ def main():
                 if stopped:
                     break
                 time.sleep(1)
+    publish(False, "Tunnel stopped")
     print("Restricted tunnel stopped.", flush=True)
 
 

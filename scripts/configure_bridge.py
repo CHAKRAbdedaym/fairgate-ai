@@ -19,6 +19,11 @@ def main():
         required=True,
         help="Current HTTPS URL of the restricted port-8001 proxy",
     )
+    parser.add_argument(
+        "--rotate-token",
+        action="store_true",
+        help="Explicitly replace the protected bearer token",
+    )
     args = parser.parse_args()
     endpoint = urlparse(args.url)
     if (
@@ -50,6 +55,7 @@ def main():
         ],
         capture_output=True,
         text=True,
+        timeout=90,
         env={**os.environ, "SF_TEMP_SHOW_SECRETS": "true"},
     )
     if result.returncode:
@@ -117,9 +123,9 @@ def main():
             "credentials": {"BridgeToken": {"value": bridge_token, "encrypted": True}},
         }
         response = client.post("/named-credentials/credential", json=secret)
-        if response.status_code == 409:
+        if response.status_code == 409 and args.rotate_token:
             request("PUT", "/named-credentials/credential", secret)
-        elif response.status_code >= 400:
+        elif response.status_code >= 400 and response.status_code != 409:
             raise SystemExit(
                 f"Protected credential storage failed HTTP {response.status_code}; values withheld."
             )

@@ -160,3 +160,9 @@ Automated connected checks use a temporary server-side QA session derived from t
 - Free org quotas/entitlements are observed rather than guaranteed forever. Do not enable paid plans or another AI API without explicit budget authorization.
 
 Further hardening should focus on campaign-level authorization, durable jobs/concurrency, evaluated Agentforce grounding, stronger service identity/rate limits and Arabic PDF rendering. Preserve the functioning Salesforce vertical slice and its version/consent/approval safeguards.
+
+## Builder connection repair and complete launcher (3 December 2026)
+
+The Builder execution user lacked UserExternalCredential read permission even though BridgePrincipal access was assigned. Human-context tests had administrator access and masked this gap. BridgeAccess now grants the supported read permission; the org rejected View All under the free agent license, so that permission is not granted. A real Agent API conversation running as the dedicated agent successfully retrieved the presenter campaign after deployment.
+
+Use `.venv/bin/python scripts/start.py` for the complete connected runtime. It starts app/API/proxy/tunnel, retries and verifies Salesforce configuration, follows free hostname rotation and cleans up service groups on shutdown. It refuses duplicate launchers and unknown occupied ports. Named Credential URL refreshes no longer overwrite the encrypted bearer token; deliberate rotation requires `configure_bridge.py --rotate-token`. Actual runtime health is recorded in `artifacts/runtime/bridge-status.json`. No org, agent, campaigns or approvals were recreated.
