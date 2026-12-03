@@ -1,0 +1,54 @@
+{
+  "date": "2026-12-02",
+  "backend_tests": {
+    "passed": 77,
+    "failed": 0,
+    "warning": "Upstream Starlette/AnyIO deprecation"
+  },
+  "production_build": {
+    "passed": true
+  },
+  "production_dependency_audit": {
+    "vulnerabilities": 0,
+    "patched_router": "7.18.7"
+  },
+  "local_browser": {
+    "original_journey": "passed",
+    "enterprise_screens": "passed",
+    "javascript_errors": [],
+    "viewport_widths": [
+      1920,
+      390
+    ]
+  },
+  "salesforce_cli": {
+    "version": "2.146.3",
+    "node": "22.22.3",
+    "authenticated_orgs": 0,
+    "source_conversion": "passed"
+  },
+  "live_org": {
+    "verified": false,
+    "blocker": "User reports an account created in regular Chrome; verify its Developer Edition domain and complete official CLI authorization. First login attempt ended with SOCKET_TIMEOUT."
+  },
+  "live_agentforce": {
+    "verified": false,
+    "compiler_error": "NamedOrgNotFoundError: No authorization information found for fairgate-dev"
+  },
+  "automated_signup_attempt": {
+    "submitted": false,
+    "verification_email_requested": false,
+    "blocker": "Official form scripts did not initialize in automated browser; opened official signup in regular browser for personal completion."
+  },
+  "messages_sent": 0,
+  "user_account_report": {
+    "created_in_regular_browser": true,
+    "reported_url": "trailhead.salesforce.com/promo/orgs/agentforce-for-trailhead",
+    "developer_org_verified": false,
+    "cli_login_attempts": [
+      "SOCKET_TIMEOUT",
+      "CannotOpenBrowserError with explicit chrome browser flag"
+    ],
+    "next_step": "Complete actual Developer Edition org provisioning from Trailhead, then authorize using the system default browser"
+  }
+}

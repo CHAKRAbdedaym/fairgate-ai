@@ -81,9 +81,9 @@ def test_missing_or_untrusted_host(monkeypatch):
         SalesforceAdapter()
 
 
-def test_import_cannot_mix_synthetic(client, monkeypatch):
+def test_import_requires_authenticated_connected_user(client, monkeypatch):
     monkeypatch.setenv("APP_MODE", "connected")
     assert (
         client.post("/api/integrations/salesforce/import/SYNTHETIC1234567").status_code
-        == 409
+        == 403
     )

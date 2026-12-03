@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Depends, HTTPException, BackgroundTasks, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from sqlalchemy import select
+from sqlalchemy import select, delete
 from sqlalchemy.exc import SQLAlchemyError
 from .db import Base, engine, Session, get_db, now
 from .models import *
@@ -18,6 +18,9 @@ from .schemas import (
 )
 from .services import *
 from .seed import seed
+from .auth import require_permission, session_for
+from .config import validate_startup, mode
+from .migrations import upgrade
 from . import engine as agents
 from .integrations import (
     status as integration_status,
@@ -38,8 +41,14 @@ def demo_only():
 
 @asynccontextmanager
 async def lifespan(app):
-    Base.metadata.create_all(engine)
+    validate_startup()
+    upgrade(engine)
     with Session() as db:
+        import time
+
+        db.execute(delete(OAuthState).where(OAuthState.expires_at < int(time.time())))
+        db.execute(delete(AuthSession).where(AuthSession.expires_at < int(time.time())))
+        db.commit()
         if os.getenv("APP_MODE", "demo") == "demo":
             seed(db)
         for a in db.scalars(
@@ -60,7 +69,7 @@ async def lifespan(app):
 
 app = FastAPI(
     title="FAIRGATE AI",
-    version="1.0.0",
+    version="2.0.0",
     lifespan=lifespan,
     description="Synthetic preflight governance. No message delivery. Local demo reviewer is not authenticated.",
 )
@@ -69,9 +78,9 @@ app.add_middleware(
     allow_origins=os.getenv(
         "CORS_ORIGINS", "http://localhost:3001,http://127.0.0.1:3001"
     ).split(","),
-    allow_credentials=False,
-    allow_methods=["GET", "POST", "PATCH"],
-    allow_headers=["Content-Type"],
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PATCH", "DELETE"],
+    allow_headers=["Content-Type", "X-CSRF-Token"],
 )
 
 
@@ -82,8 +91,22 @@ async def security(request: Request, call_next):
         return JSONResponse(
             status_code=413, content={"detail": "Request exceeds size limit."}
         )
-    # These local routes accept JSON only, so cross-origin forms cannot mutate state.
-    if request.method in ["POST", "PATCH"]:
+    if (
+        mode() == "connected"
+        and request.url.path.startswith("/api/")
+        and request.url.path
+        not in ["/api/health", "/api/settings", "/api/integrations/status"]
+        and not request.url.path.startswith("/api/auth/")
+    ):
+        try:
+            with Session() as access_db:
+                require_permission("read")(request, access_db)
+        except HTTPException as exc:
+            return JSONResponse(
+                status_code=exc.status_code, content={"detail": exc.detail}
+            )
+    # Cross-origin mutations are rejected before route execution.
+    if request.method in ["POST", "PATCH", "DELETE"]:
         origin = request.headers.get("origin")
         if origin and origin not in os.getenv(
             "CORS_ORIGINS", "http://localhost:3001,http://127.0.0.1:3001"
@@ -170,8 +193,17 @@ def set_campaign(db, c, data):
         setattr(c, k, v)
 
 
-@app.post("/api/campaigns", status_code=201, dependencies=[Depends(demo_only)])
+@app.post(
+    "/api/campaigns",
+    status_code=201,
+    dependencies=[Depends(require_permission("edit"))],
+)
 def create(data: CampaignCreate, db=Depends(get_db)):
+    if mode() == "connected":
+        raise HTTPException(
+            403,
+            "Create the source campaign in Salesforce and explicitly import it; connected records require a CRM mapping.",
+        )
     with LOCK:
         c = Campaign()
         set_campaign(db, c, data)
@@ -184,7 +216,7 @@ def create(data: CampaignCreate, db=Depends(get_db)):
         return campaign_json(db, c)
 
 
-@app.patch("/api/campaigns/{id}", dependencies=[Depends(demo_only)])
+@app.patch("/api/campaigns/{id}", dependencies=[Depends(require_permission("edit"))])
 def update(id: int, data: CampaignPatch, db=Depends(get_db)):
     with LOCK:
         c = require(db, Campaign, id)
@@ -210,7 +242,8 @@ def revisions(id: int, db=Depends(get_db)):
 
 
 @app.post(
-    "/api/campaigns/{id}/revisions/{version}/restore", dependencies=[Depends(demo_only)]
+    "/api/campaigns/{id}/revisions/{version}/restore",
+    dependencies=[Depends(require_permission("edit"))],
 )
 def restore(id: int, version: int, data: Restore, db=Depends(get_db)):
     with LOCK:
@@ -361,10 +394,14 @@ def start_audit(id, bg, db):
 
 
 @app.post(
-    "/api/campaigns/{id}/audits", status_code=202, dependencies=[Depends(demo_only)]
+    "/api/campaigns/{id}/audits",
+    status_code=202,
+    dependencies=[Depends(require_permission("audit"))],
 )
 @app.post(
-    "/api/campaigns/{id}/reaudit", status_code=202, dependencies=[Depends(demo_only)]
+    "/api/campaigns/{id}/reaudit",
+    status_code=202,
+    dependencies=[Depends(require_permission("audit"))],
 )
 def run_audit(id: int, bg: BackgroundTasks, db=Depends(get_db)):
     return start_audit(id, bg, db)
@@ -380,7 +417,9 @@ def findings(id: int, db=Depends(get_db)):
     return [serialize(f) for f in require(db, Audit, id).findings]
 
 
-@app.post("/api/audits/{id}/remediation", dependencies=[Depends(demo_only)])
+@app.post(
+    "/api/audits/{id}/remediation", dependencies=[Depends(require_permission("edit"))]
+)
 def propose(id: int, db=Depends(get_db)):
     with LOCK:
         a = require(db, Audit, id)
@@ -402,7 +441,7 @@ def propose(id: int, db=Depends(get_db)):
         return serialize(p)
 
 
-@app.patch("/api/remediations/{id}", dependencies=[Depends(demo_only)])
+@app.patch("/api/remediations/{id}", dependencies=[Depends(require_permission("edit"))])
 def choose(id: int, data: RemediationPatch, db=Depends(get_db)):
     with LOCK:
         p = require(db, RemediationProposal, id)
@@ -428,7 +467,9 @@ def choose(id: int, data: RemediationPatch, db=Depends(get_db)):
         return serialize(p)
 
 
-@app.post("/api/remediations/{id}/apply", dependencies=[Depends(demo_only)])
+@app.post(
+    "/api/remediations/{id}/apply", dependencies=[Depends(require_permission("edit"))]
+)
 def apply(id: int, data: Apply, db=Depends(get_db)):
     with LOCK:
         p = require(db, RemediationProposal, id)
@@ -461,8 +502,14 @@ def apply(id: int, data: Apply, db=Depends(get_db)):
         return campaign_json(db, c)
 
 
-@app.post("/api/approvals", status_code=201, dependencies=[Depends(demo_only)])
-def request_approval(data: ApprovalRequest, db=Depends(get_db)):
+@app.post(
+    "/api/approvals",
+    status_code=201,
+    dependencies=[Depends(require_permission("audit"))],
+)
+def request_approval(data: ApprovalRequest, request: Request, db=Depends(get_db)):
+    if mode() == "connected":
+        data.reviewer = session_for(request, db).user_id
     with LOCK:
         c = require(db, Campaign, data.campaign_id)
         a = require(db, Audit, data.audit_id)
@@ -489,13 +536,21 @@ def request_approval(data: ApprovalRequest, db=Depends(get_db)):
         return serialize(p)
 
 
-@app.post("/api/approvals/{id}/approve", dependencies=[Depends(demo_only)])
-def approve(id: int, data: Decision, db=Depends(get_db)):
+@app.post(
+    "/api/approvals/{id}/approve", dependencies=[Depends(require_permission("review"))]
+)
+def approve(id: int, data: Decision, request: Request, db=Depends(get_db)):
+    if mode() == "connected":
+        data.reviewer = session_for(request, db).user_id
     return decide(id, data, "approved", db)
 
 
-@app.post("/api/approvals/{id}/reject", dependencies=[Depends(demo_only)])
-def reject(id: int, data: Decision, db=Depends(get_db)):
+@app.post(
+    "/api/approvals/{id}/reject", dependencies=[Depends(require_permission("review"))]
+)
+def reject(id: int, data: Decision, request: Request, db=Depends(get_db)):
+    if mode() == "connected":
+        data.reviewer = session_for(request, db).user_id
     return decide(id, data, "rejected", db)
 
 
@@ -568,6 +623,28 @@ def dashboard(db=Depends(get_db)):
     current = [latest(db, c) for c in cs]
     scores = [a.risk_score for a in current if a and a.status == "completed"]
     return {
+        "blocked_campaigns": sum(
+            bool(
+                a
+                and a.campaign_version == c.version
+                and any(f.blocking for f in a.findings)
+            )
+            for c, a in zip(cs, current)
+        ),
+        "governance_trends": [
+            {
+                "date": a.completed_at[:10],
+                "risk": a.risk_score,
+                "campaign_id": a.campaign_id,
+                "audit_id": a.id,
+            }
+            for a in audits
+            if a.completed_at
+        ],
+        "recent_audits": [
+            audit_json(db, a)
+            for a in sorted(audits, key=lambda x: x.id, reverse=True)[:6]
+        ],
         "campaign_count": len(cs),
         "audits_completed": len(audits),
         "requiring_attention": sum(c.status == "needs_attention" for c in cs),
@@ -589,114 +666,6 @@ def dashboard(db=Depends(get_db)):
     }
 
 
-@app.get("/api/integrations/status")
-def integrations():
-    return integration_status()
-
-
-@app.post("/api/integrations/salesforce/test")
-def test_salesforce():
-    adapter = SalesforceAdapter()
-    try:
-        adapter.authenticate()
-        adapter.request("GET", f"/services/data/{adapter.version}/limits")
-        return {
-            "connected": True,
-            "status": "OAuth verified for this request; execution-user permissions apply.",
-        }
-    finally:
-        adapter.close()
-
-
-@app.get("/api/integrations/salesforce/campaigns")
-def sf_campaigns():
-    adapter = SalesforceAdapter()
-    try:
-        return adapter.campaigns()
-    finally:
-        adapter.close()
-
-
-@app.post("/api/integrations/salesforce/import/{external_id}")
-def sf_import(external_id: str, db=Depends(get_db)):
-    if os.getenv("APP_MODE", "demo") != "connected":
-        raise HTTPException(
-            403,
-            "Import is restricted to isolated connected mode. Synthetic demo data must not be mixed with real records.",
-        )
-    if db.scalar(select(Campaign.id).where(Campaign.external_id.is_(None)).limit(1)):
-        raise HTTPException(
-            409,
-            "Connected imports require an isolated database without synthetic campaigns.",
-        )
-    adapter = SalesforceAdapter()
-    try:
-        campaigns = adapter.campaigns()
-        row = next((r for r in campaigns if r["Id"] == external_id), None)
-        if not row:
-            raise HTTPException(
-                404, "Campaign not found in authorized Salesforce results."
-            )
-        members = adapter.members(external_id)
-        with LOCK:
-            c = db.scalar(select(Campaign).where(Campaign.external_id == external_id))
-            if c:
-                raise HTTPException(
-                    409, "Campaign already imported; automatic overwrite is disabled."
-                )
-            c = Campaign(
-                name=row["Name"],
-                description=row.get("Description") or "",
-                channel="email",
-                subject="",
-                marketing_content="",
-                target_audience="Authorized Salesforce campaign members",
-                language="en",
-                language_variants={},
-                supporting_evidence=[],
-                external_id=external_id,
-            )
-            for item in members:
-                r = item.get("Contact")
-                if not r:
-                    continue
-                contact = db.scalar(
-                    select(Contact).where(Contact.external_id == r["Id"])
-                )
-                if not contact:
-                    contact = Contact(
-                        external_id=r["Id"],
-                        name=r["Name"],
-                        email=r.get("Email"),
-                        preferred_language="unknown",
-                        marketing_email_consent=(
-                            False if r.get("HasOptedOutOfEmail") else None
-                        ),
-                        consent_source="Salesforce HasOptedOutOfEmail — affirmative permission unavailable",
-                    )
-                    db.add(contact)
-                    db.flush()
-                c.recipients.append(contact)
-            db.add(c)
-            db.flush()
-            c.original_snapshot = snapshot(c)
-            db.add(CampaignRevision(campaign_id=c.id, version=1, snapshot=snapshot(c)))
-            record(db, c.id, "salesforce_imported", {"external_id": external_id})
-            db.commit()
-            return campaign_json(db, c)
-    finally:
-        adapter.close()
-
-
-@app.post("/api/integrations/salesforce/export/{approval_id}")
-def sf_export(approval_id: int, db=Depends(get_db)):
-    # No unauthenticated local write path to an organization's CRM.
-    raise HTTPException(
-        403,
-        "External write endpoint disabled until authenticated governance is integrated. SalesforceAdapter.store_approved is available for a trusted server-side integration.",
-    )
-
-
 @app.post("/api/demo/reset", dependencies=[Depends(demo_only)])
 def reset(db=Depends(get_db)):
     with LOCK:
@@ -707,3 +676,14 @@ def reset(db=Depends(get_db)):
         "synthetic": True,
         "main_campaign_id": db.scalar(select(Campaign.id).order_by(Campaign.id)),
     }
+
+
+from .auth import router as auth_router
+from .connected import router as connected_router
+from .agentforce import router as agent_router
+from .evidence import router as evidence_router
+from .bridge import bridge_app
+
+for router in [auth_router, connected_router, agent_router, evidence_router]:
+    app.include_router(router)
+app.mount("/bridge", bridge_app)

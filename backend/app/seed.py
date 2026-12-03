@@ -9,6 +9,12 @@ MAIN_COPY = "Join Digital Future Morocco 2027!\n100% guaranteed employment after
 def seed(db, reset=False):
     if reset:
         for cls in [
+            IntegrationEvent,
+            AgentMessage,
+            AgentConversation,
+            SyncOperation,
+            SalesforceMapping,
+            ConsentEvidence,
             AuditEvent,
             Approval,
             RemediationProposal,
@@ -108,7 +114,14 @@ if __name__ == "__main__":
     import sys
     from .db import Base, engine, Session
 
-    Base.metadata.create_all(engine)
+    from .migrations import upgrade
+    from .config import mode
+
+    if mode() != "demo":
+        raise SystemExit(
+            "Offline demo seeding/reset is disabled in connected mode. Use the explicit authorized Salesforce synthetic seed instead."
+        )
+    upgrade(engine)
     with Session() as db:
         seed(db, reset="--reset" in sys.argv)
     print("Synthetic demo data ready.")

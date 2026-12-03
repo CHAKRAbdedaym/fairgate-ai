@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
+<label>FAIRGATE Restricted Bridge</label>
+<description>Access to the protected FAIRGATE action principal. No human approval rights.</description>
+<externalCredentialPrincipalAccesses><enabled>true</enabled><externalCredentialPrincipal>FairgateBridgeAuth-BridgePrincipal</externalCredentialPrincipal></externalCredentialPrincipalAccesses>
+<objectPermissions><allowCreate>false</allowCreate><allowDelete>false</allowDelete><allowEdit>false</allowEdit><allowRead>true</allowRead><modifyAllRecords>false</modifyAllRecords><object>UserExternalCredential</object><viewAllRecords>false</viewAllRecords></objectPermissions>
+</PermissionSet>

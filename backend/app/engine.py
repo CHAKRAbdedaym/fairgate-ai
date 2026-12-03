@@ -277,10 +277,7 @@ def remediation(snapshot, findings):
         "fr": "Découvrez des formations et développez vos compétences pratiques. Consultez le programme et les modalités d’inscription. Les résultats professionnels varient selon les parcours individuels.",
         "en": "Explore learning opportunities and build practical skills. Review the program and registration details. Individual career outcomes vary.",
     }
-    variants = {
-        lang: templates.get(lang, f"[Human translation required: {lang}]")
-        for lang in missing
-    }
+    variants = {lang: templates[lang] for lang in missing if lang in templates}
     # Existing language variants are inspected and any guarantees receive traceable edits.
     variants.update(
         {
@@ -309,7 +306,7 @@ def remediation(snapshot, findings):
                 "description": "Transparent phrase substitution in the subject and primary copy; inspect the proposed text.",
             }
         )
-    if missing or variants != snapshot.get("language_variants", {}):
+    if variants != snapshot.get("language_variants", {}):
         corrections.append(
             {
                 "id": "languages",

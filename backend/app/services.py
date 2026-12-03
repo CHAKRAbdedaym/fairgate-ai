@@ -104,7 +104,11 @@ def serialize(obj):
 
 def campaign_json(db, c):
     a = latest(db, c)
+    mapping = db.scalar(
+        select(SalesforceMapping).where(SalesforceMapping.campaign_id == c.id)
+    )
     return serialize(c) | {
+        "salesforce_mapping": serialize(mapping) if mapping else None,
         "recipient_count": len(c.recipients),
         "eligible_count": sum(
             r.marketing_email_consent is True and c.channel == "email"

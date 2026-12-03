@@ -1,0 +1,9 @@
+{
+  "baseline_commit": "c070647",
+  "handoff_commit": "30f60e6",
+  "backend": {"executed": true, "passed": 42, "warnings": ["Upstream Starlette/AnyIO deprecation"]},
+  "frontend_build": {"executed": true, "passed": true},
+  "chrome_workflow": {"executed": true, "passed": true, "browser_errors": []},
+  "salesforce_live": {"executed": false, "reason": "No authenticated org or server Salesforce configuration found"},
+  "agentforce_live": {"executed": false, "reason": "No authenticated org or activated agent configured"}
+}
