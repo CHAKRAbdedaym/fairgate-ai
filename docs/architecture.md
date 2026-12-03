@@ -26,7 +26,7 @@ Original models are preserved: Campaign, Contact, CampaignRecipient, CampaignRev
 
 Demo seeding/reset remain available only in demo mode. Connected startup requires an explicitly configured connected database and authorized organization; no synthetic records are automatically created there. Explicit Salesforce synthetic seeding is a separate CLI operation against a confirmed Developer Edition.
 
-Migration 0001 freezes the legacy schema; 0002 adds enterprise tables; 0003 permits distinct Salesforce Contacts with the same email without losing campaign membership. Startup stamps only a recognized, compatible legacy schema and applies migrations without dropping records. Unknown schemas fail closed. SQLite remains the supported runtime. PostgreSQL is not introduced; a move would require dialect-independent migrations, concurrency testing, and adapted deployment settings.
+Migration 0001 freezes the legacy schema; 0002 adds enterprise tables; 0003 permits distinct Salesforce Contacts with the same email without losing campaign membership; 0004 binds conversation history to a Salesforce user across sign-ins. Startup stamps only a recognized, compatible legacy schema and applies migrations without dropping records. Unknown schemas fail closed. SQLite remains the supported runtime. PostgreSQL is not introduced; a move would require dialect-independent migrations, concurrency testing, and adapted deployment settings.
 
 ## Pipeline and governance
 

@@ -2,9 +2,9 @@
 
 ## Current state
 
-The repository contains seven Apex invocable actions, an Agent Script authoring bundle, an authenticated restricted bridge and a real Salesforce Agent API frontend/backend integration. Local HTTP/service tests pass. **The agent has not been compiled, published, activated or exercised in a live authorized org.** No successful conversation is fabricated when Salesforce is unavailable. Metadata conversion is not agent deployment evidence.
+The genuine **FAIRGATE Governance Agent** is deployed in the authorized free Developer Edition: API name `FairgateGovernance`, agent ID `0XxQy000003IPsfKAG`, active version 2. Real Agent API conversations invoke the restricted Apex/Named Credential/HTTPS bridge and persisted audit engine. All seven conversational actions have live evidence; see [verification](verification.md). Generated answers can still be inaccurate and never override deterministic policy or human approval.
 
-Salesforce's [current Agentforce DX workflow](https://developer.salesforce.com/docs/ai/agentforce/guide/agent-dx-nga-author-agent.html) uses an `AiAuthoringBundle` containing `.agent` and `.bundle-meta.xml` files, then validation/publication in an authorized org. The installed CLI supports those commands. `salesforce/force-app/main/default/aiAuthoringBundles/FairgateGovernance` is the implementation source; its runtime compilation and any org-specific user configuration remain pending.
+The repository includes the Agent Script authoring bundle and retrieved Bot/BotVersion/GenAiPlannerBundle metadata. These generated artifacts are bound to the development org's agent user and are examples of a deployed configuration, not portable credentials. Create an appropriate dedicated user when deploying to another org.
 
 ## Agent capabilities and enforcement
 
@@ -30,7 +30,7 @@ After configuring connected mode and signing in, start the main application, the
 .venv/bin/python -m uvicorn scripts.bridge_proxy:app --host 127.0.0.1 --port 8001 --no-access-log
 ```
 
-Use an official, legitimate free HTTPS development tunnel pointed **only** at `http://127.0.0.1:8001`, for example the [Cloudflare TryCloudflare quick tunnel workflow](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/trycloudflare/). No tunnel has been started as part of the local implementation. Verify current free limits before starting; no account/billing/paid plan is authorized here. Quick tunnels are development-only; their hostname can change between runs.
+Use an official, legitimate free HTTPS development tunnel pointed **only** at `http://127.0.0.1:8001`, for example the [Cloudflare TryCloudflare quick tunnel workflow](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/trycloudflare/). A checksum-verified official `cloudflared` binary was installed locally in ignored `.tools/`, and a real quick tunnel was tested. No account, billing or paid plan was created. Quick tunnels are development-only; their hostname can change between runs.
 
 Do not expose port 8000 or 3001. Only POST `/actions` should be reachable through the public edge; `/api/demo/reset`, `/docs` and all administrative routes must return 404. The proxy forwards the bearer credential to `/bridge/actions`, where the configured token and org binding are checked.
 
@@ -42,7 +42,18 @@ In official Salesforce Setup:
 4. Grant External Credential Principal Access only to authorized users/permission sets which can invoke the agent actions. Confirm the real execution user has the custom permission and Campaign access.
 5. Verify a restricted action using the actual Named Credential before agent publication. Retrieve secret-free credential metadata after verification if useful; do not retrieve/commit secret authentication material.
 
-These steps have not been completed because no authorized org is available yet. Named/External Credential secrets require local or official Setup entry; do not claim a credential is connected merely because its name exists.
+These steps were completed against the authorized org. They are reproducible using the supported Connect API:
+
+```bash
+# Separate terminal: official cloudflared binary, only the restricted proxy.
+.tools/bin/cloudflared tunnel --url http://127.0.0.1:8001 --no-autoupdate
+# Use the HTTPS origin printed by cloudflared; it is not a credential.
+.venv/bin/python scripts/configure_bridge.py --url https://YOUR-ACTUAL-QUICK-TUNNEL.trycloudflare.com
+```
+
+`configure_bridge.py` verifies the Developer Edition and exact configured org, creates the External/Named Credential, stores the bearer token as an encrypted custom authentication parameter, and updates the endpoint. Tokens are read only from private `.env`/CLI memory and never printed. `Fairgate_BridgeAccess` grants principal access; deploy it after creating the credential, and assign it to the reviewer and dedicated agent user. Never add a literal bearer token to Apex or metadata.
+
+The optional `scripts/bridge_tunnel.py` uses localhost.run as an SSH fallback, pins its official published host-key fingerprint, supervises reconnection, and updates the Named Credential after domain rotation. Use one bridge provider at a time. Free domains and shared capacity are development constraints; Cloudflare is the currently verified provider.
 
 ## Publish and exercise the agent
 
@@ -56,13 +67,13 @@ cd salesforce
 
 Inspect current command help and org output for any required publication/version flags. Use the returned agent identity/version and activate the custom agent in Salesforce Setup or the supported `sf agent activate` command. Do not select “Agentforce (Default)”: Salesforce documents that type as unsupported by the [Agent API](https://developer.salesforce.com/docs/ai/agentforce/guide/agent-api-get-started.html).
 
-The source currently requests a new agent user using the CLI's supported template convention; actual user entitlement/provisioning must be checked before publishing. Reuse an appropriate authorized agent user where the free org requires it. Local conversion does not prove those users or licenses exist.
+A dedicated user was provisioned with `sf org create agent-user` and assigned Salesforce's required service-agent permissions plus FAIRGATE Operator and BridgeAccess. The committed default_agent_user is the actual generated development username. In a new org, create its own agent user and bind the authoring bundle to that user before publication. This account cannot sign in as a human reviewer.
 
 Configure the returned activated ID as `AGENTFORCE_AGENT_ID` through the local terminal configuration. Human OAuth tokens must be JWT-based and include the appropriate Agent API scopes. FAIRGATE starts API sessions with `bypassUser=false` so calls use the actual authorized human identity. See [Agent API examples](https://developer.salesforce.com/docs/ai/agentforce/guide/agent-api-examples.html).
 
 The Agentforce screen starts sessions, posts synchronous messages, persists real response payloads and history, shows recorded backend tool events, and ends sessions. It does not render a scripted fallback. Failed/uncertain message requests mark the conversation failed and require a new session; sequence numbers are not silently retried. Quota errors are surfaced honestly.
 
-## Required live evidence, still outstanding
+## Reproduce the live workflow
 
 Execute the following in the authorized org before marking Agentforce complete:
 
@@ -75,4 +86,4 @@ Execute the following in the authorized org before marking Agentforce complete:
 7. Explicitly sync evidence and inspect resulting Salesforce custom-object records.
 8. Record agent ID/version, timestamps, actual tool events and sanitized test results; never tokens or verification codes.
 
-No part of the agent may independently approve, edit consent or deliver marketing messages. Without this real evidence the status remains implemented source and local/mock-tested, not deployed/live-verified.
+The owner completed OAuth and human approval interactively; the actual Salesforce audit, findings and approval records were queried after writeback. No part of the agent can independently approve, edit consent or deliver marketing messages.

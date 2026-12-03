@@ -24,6 +24,7 @@ private class FairgateActionsTest {
                 insert new PermissionSetAssignment(AssigneeId=UserInfo.getUserId(), PermissionSetId=ps.Id);
             }
         }
+        System.runAs(new User(Id=UserInfo.getUserId())) {
         Test.setMock(HttpCalloutMock.class,new BridgeMock());
         Test.startTest();
         FairgateGetCampaign.Input input=new FairgateGetCampaign.Input();input.campaignId=c.Id;
@@ -43,5 +44,6 @@ private class FairgateActionsTest {
         Test.stopTest();
         System.assertEquals(true,output[0].success);
         System.assert(output[0].resultJson.contains('messages_sent'));
+        }
     }
 }

@@ -1,246 +1,162 @@
-# FAIRGATE AI — Enterprise Development Handoff
+# FAIRGATE AI — engineering handoff
 
-**Updated:** 2 December 2026
-**Team:** IT-Minds · Deloitte Salesforce Hackathon PFE FY27
-**Repository:** https://github.com/CHAKRAbdedaym/fairgate-ai
-**Implementation branch:** `feature/fairgate-salesforce-agentforce-enterprise`
+Updated 3 December 2026 · IT-Minds · Deloitte Salesforce Hackathon PFE FY27
 
-## 1. Executive state
+Repository: https://github.com/CHAKRAbdedaym/fairgate-ai
+Branch: `feature/fairgate-salesforce-agentforce-enterprise`
+Draft PR: https://github.com/CHAKRAbdedaym/fairgate-ai/pull/1
 
-FAIRGATE audits marketing campaigns before activation. The local application and complete deterministic audit/remediation/human-review journey work. This branch adds a light enterprise workspace, authentication and authorization code, CRM import/refresh/writeback services, Agent API proxy/chat UI, Salesforce DX metadata, seven Apex actions, schema migrations and PDF/JSON evidence.
+## What exists now
 
-**Important:** the enterprise platform is not yet live-integrated end to end. No authorized Salesforce org is available, no Apex/agent deployment has been successfully executed, and no real Agentforce response or approved evidence writeback has been verified. Those acceptance criteria remain open. Do not equate source files, metadata conversion or mocked tests with a connected Salesforce organization.
+FAIRGATE is a runnable React/FastAPI governance application with a real, authorized free Salesforce Developer Edition and a deployed Salesforce Agentforce agent. It audits marketing campaigns, proposes inspectable corrections, creates new versions, re-audits actual data, requires a genuine human decision, and synchronizes approved evidence to Salesforce. It does not activate campaigns or send messages.
 
-The original implementation was commit `c070647`. Its previous detailed report was preserved in commit `30f60e6` before changes. Existing code was retained and refactored rather than replaced with a UI-only rewrite.
+The original application was preserved (`c070647` baseline; original report archived in `30f60e6`). This branch extends the original policy/workflow engine rather than replacing it with a UI mockup.
 
-## 2. Working product behavior
+## Executed live workflow
 
-```text
-Campaign → Audit → Explainable findings → Selected corrections
-→ New draft version → Re-audit → Human review → Approved for activation
-```
+1. The owner created and authorized the free Developer Edition in Salesforce's official browser flow. CLI authorization and actual REST identity/org checks succeeded.
+2. Custom objects/fields, permission sets, Apex actions and an External Client App were deployed. The owner completed FAIRGATE's real OAuth/PKCE login as IT MINDS.
+3. Salesforce was seeded with an inactive synthetic campaign, 100 Contact/CampaignMember records and explicit custom consent evidence. Counts are calculated from the imported records: 20 denied, 10 unknown, 70 eligible; 30 Arabic and 70 French preferences.
+4. The actual Agentforce agent invoked Apex → protected Named Credential → restricted HTTPS bridge → FAIRGATE. The backend persisted the audit; Agentforce retrieved and explained the real findings.
+5. An isolated verification campaign was used to exercise corrections without overwriting the owner's presenter draft. Its original risk was 100. Selected corrections excluded 30 ineligible contacts, replaced the unsupported employment guarantee, and added an Arabic editorial variant. Actual re-audit of v2 returned risk 0 and 70 recipients.
+6. The owner approved v2 in FAIRGATE using the authenticated Salesforce identity. Approval 1 references audit 8 and exact version 2.
+7. Authorized Salesforce writeback saved six real records: one audit, four resolved findings, one approval. A repeated sync returned idempotent success; read-after-write queries confirmed no duplicates. Salesforce Campaign.IsActive remains false.
 
-Approval does not activate Salesforce Campaigns, send email or invoke Marketing Cloud. No delivery or activation endpoint exists.
+No paid AI API, card or billable plan was configured. A free development HTTPS tunnel is required only for Salesforce-to-local action calls.
 
-The demonstration remains “Digital Future Morocco 2027”, from fictional Digital Future Academy. Its 100 synthetic contacts have 20 email opt-outs, 10 missing-consent records and 70 explicit eligible contacts. Thirty prefer Arabic and seventy French; permission/language groups overlap. The original message contains an unsupported “100% guaranteed employment after graduation” claim and lacks Arabic copy.
+## Actual development identifiers
 
-Actual stored-data auditing produces four findings and risk 100. Applying the selected exclusions, phrase correction and Arabic editorial template creates v2 with 70 recipients. Re-audit yields risk 0 under the implemented policy rules. A human must inspect and approve the corrected version. All changes, revisions, findings and decisions persist; reset restores the synthetic scenario. Contact permissions are never changed to make a campaign pass.
+These identify synthetic development resources, not credentials.
 
-Secondary synthetic campaigns remain: Skills for Tomorrow, Career Accelerator Launch, and An Accessible Future. Startup/reset actually audit these secondary campaigns while leaving the main campaign ready for demonstration.
+| Resource | Identifier |
+| --- | --- |
+| My Domain | `https://itminds-dev-ed.develop.my.salesforce.com` |
+| Organization | `00DQy000014P0oQMAS` — verified Developer Edition |
+| Agent | `FairgateGovernance` / `0XxQy000003IPsfKAG`, active version 2 |
+| Presenter Salesforce campaign | `701Qy00002VS8MLIA1`, local campaign 1 |
+| Isolated QA Salesforce campaign | `701Qy00002VUxhJIAT`, local campaign 2 |
+| Synced audit | `a06Qy00000ZNyIfIAL` |
+| Synced approval | `a05Qy00001j90snIAA` |
 
-## 3. Features and verification levels
+The presenter campaign's subsequent owner edits are preserved. The QA campaign's approved/synced version is retained as evidence. Restarting the application preserves both.
 
-| Capability | Implementation state | Verification |
-| --- | --- | --- |
-| Existing campaign/audit/remediation/review lifecycle | Preserved and working | Backend + real Chrome/local API |
-| Light enterprise UI and proper routing | Implemented | Build + desktop/mobile browser |
-| Typed API client and modular new screens | Implemented | TypeScript build |
-| PDF and structured JSON evidence | Implemented from persisted data | API + actual browser downloads |
-| Non-destructive legacy/enterprise migrations | Implemented | Migration regression test and local DB upgrade |
-| Salesforce user OAuth + PKCE, encrypted server sessions, CSRF | Implemented | Local/mocked tests; not live OAuth-verified |
-| Permission sets and genuine connected reviewer attribution | Implemented | Role/revocation/forgery tests; not live org-verified |
-| CRM read/import/refresh/content/consent mapping | Implemented | Mock/service tests; not live org-verified |
-| Source-safe, idempotent approved evidence writeback | Implemented | Mocked success/rejection/stale-source tests; no real write verified |
-| DX objects, fields, permissions and Apex source | Implemented | XML parsing + CLI source conversion; not org compilation/deployment |
-| Seven Agentforce action bridges | Implemented | Local stored-result/enum/security checks; Apex runtime pending |
-| Agent Script authoring bundle | Implemented source | Real compiler blocked by missing org authorization |
-| Agentforce chat sessions/messages | Real Agent API client and UI implemented | Mocked contracts and honest unavailable UI; no real conversation |
-| Public HTTPS development bridge | Restricted proxy implemented | No tunnel or Named Credential connected yet |
-| Remote CI | Manual workflow provided | No remote run claimed |
+## Architecture and source locations
 
-## 4. Technology and structure
+Frontend: React 19, TypeScript, Vite, Tailwind, React Router 7, Lucide and Recharts. Light enterprise workspace with blue/teal design tokens and responsive layouts. `frontend/src/main.tsx` bootstraps the application; `App.tsx` handles routes; `api/` contains shared fetch/CSRF contracts; `context/` holds identity/settings/selection; `components/` provides shared UI and audit presentation; `pages/` contains the actual screens. The preserved governance forms still use some broad dynamic row types.
 
-React 19, TypeScript, Vite, Tailwind CSS, Lucide, Recharts and React Router on the frontend. Python/FastAPI, Pydantic, SQLAlchemy and SQLite on the backend, with HTTPX, cryptography/Fernet, Alembic and ReportLab. Tests use pytest, FastAPI TestClient, controlled HTTP mocks, Playwright and actual Chrome. No paid AI API, subscription, Docker, Redis, Kafka, Kubernetes or unnecessary microservices are required.
+Backend: FastAPI/Pydantic, SQLAlchemy/SQLite, HTTPX, Fernet, Alembic, ReportLab. One process/worker. Important modules:
 
-Key source organization:
+| Module | Responsibility |
+| --- | --- |
+| `backend/app/main.py` | Existing campaign/audit/remediation/approval API and orchestration |
+| `engine.py` | Deterministic consent, claim, inclusion, risk and remediation logic |
+| `services.py` | Snapshots, revisions, serialization and approval gate |
+| `models.py` | Original and enterprise persistent entities |
+| `auth.py` | Actual Salesforce authorization-code/PKCE login, encrypted sessions, CSRF and permission resolution |
+| `salesforce.py` | User-scoped CRM reads/import/refresh, conservative consent mapping and approved writeback |
+| `connected.py` | Authenticated integration status/import/sync routes |
+| `agentforce.py` | Actual Salesforce Agent API sessions/messages/history; no substitute chatbot |
+| `bridge.py` | Seven narrow authenticated audit/read/recommendation operations |
+| `evidence.py` | Persisted-record PDF/JSON exports and eligibility |
+| `migrations.py`, `backend/alembic/` | Safe legacy adoption and schema revisions 0001–0004 |
 
-```text
-backend/app/
-  main.py          Existing governance API, startup, pipeline and dependency wiring
-  engine.py        Deterministic findings, scoring and remediation
-  services.py      Snapshots, versions, approval gates and serialization
-  models.py        Existing and enterprise persistent records
-  schemas.py       Validated mutation contracts
-  auth.py          User OAuth/PKCE, encrypted sessions, CSRF and roles
-  config.py        Connected-mode startup checks and secret-free settings
-  salesforce.py    User-scoped CRM client, mappings and writeback
-  connected.py     Authenticated integration endpoints
-  agentforce.py    Actual Agent API session/message proxy
-  bridge.py        Seven restricted machine actions
-  evidence.py      Persisted-data PDF/JSON downloads
-  migrations.py    Safe legacy adoption and Alembic upgrade
-backend/alembic/   Frozen SQLite revisions 0001–0003
-frontend/src/
-  App.tsx         Enterprise shell, React Router and authenticated route boundary
-  api/            Typed DTOs and shared fetch/CSRF client
-  context/        Identity, settings and selected campaign
-  components/     UI, accessible focus handling, audit displays, CRM refresh
-  pages/          Overview, governance workflow, integrations, Agentforce, reports, settings
-salesforce/
-  sfdx-project.json
-  force-app/main/default/
-    objects/             Versioned content, consent and governance metadata
-    permissionsets/      Reader, Operator and Reviewer
-    customPermissions/   Restricted agent-action permission
-    classes/             Seven invocables, shared helper and Apex test source
-    aiAuthoringBundles/  FAIRGATE Governance Agent source
-scripts/
-  dev.py                  Combined local launcher
-  configure.py            Private local connected configuration
-  sf.sh                   CLI wrapper with compatible Node selection
-  deploy_salesforce.sh    Reproducible deployment commands
-  seed_salesforce.py      Explicit synthetic seed, Developer Edition only
-  verify_live.py          Actual read-only org verification; fails if unauthorized
-  bridge_proxy.py         Narrow optional HTTPS-edge target
-  browser_smoke.py         Complete original workflow browser regression
-  enterprise_smoke.py      New screens, exports, responsive and error-state checks
-```
+Original entities: Campaign, Contact, CampaignRecipient, CampaignRevision, Audit, AuditFinding, RemediationProposal, Approval, AuditEvent. Added: AuthSession, OAuthState, SalesforceMapping, ConsentEvidence, IntegrationEvent, SyncOperation, AgentConversation, AgentMessage.
 
-The preserved governance component still contains some broad internal row/form types. New pages/API DTOs are typed and presentation helpers are extracted; a total conversion of legacy dynamic form state is not claimed.
+`docs/architecture.md` describes request boundaries. SQLite remains adequate for this single-worker prototype; no PostgreSQL/Kubernetes/microservices were added.
 
-## 5. Persistent entities
+## Policy behavior
 
-Original records remain: Campaign, Contact, CampaignRecipient, CampaignRevision, Audit, AuditFinding, RemediationProposal, Approval and AuditEvent. Campaigns retain original snapshots, versions, variants, supplied evidence and optional external IDs. Audits retain the exact data/version snapshot, real stage states, findings and a unique execution token.
+Five deterministic components remain the hard-policy authority: Consent Guardian, Claim Verifier, Inclusion Auditor, Remediation Coordinator and Governance Gate. They are modular analyzers, not five LLM agents. Agentforce supplies the genuine conversational AI layer and invokes these services.
 
-New records:
+Risk = min(100, sum of finding contributions): critical 35, high 25, medium 10, low 5, informational 0. Consent opt-out and unknown-consent findings are distinct critical findings; an unsupported guarantee is high; a missing language variant is medium. The original four findings total 105, capped at 100. Approval uses explicit blocker/version/snapshot rules rather than a score threshold.
 
-- **AuthSession:** hashed opaque cookie ID, encrypted tokens, org/user identity, permissions, CSRF value and expiry.
-- **OAuthState:** encrypted PKCE verifier, one-time state and expiry.
-- **SalesforceMapping:** org/campaign IDs, source modification/content version, canonical fingerprint and sync status.
-- **ConsentEvidence:** channel/state/source/time/reference and Salesforce record identity.
-- **IntegrationEvent:** actual external operations, outcomes and actors.
-- **SyncOperation:** stable idempotency identity, approval reference and sync outcome.
-- **AgentConversation / AgentMessage:** session ownership, actual external session, consumed sequence and real response history.
+Salesforce HasOptedOutOfEmail=false never establishes permission. Granted consent requires explicit channel-matching state, source, timestamp and evidence; opt-out wins. Consent records and CRM CampaignMember membership are not changed by local remediation. Exclusions affect a traced local campaign draft.
 
-Migrations do not delete known legacy records. The original demo DB was backed up before upgrade. Connected mode requires a separate database and one authorized org; no automatic synthetic seeding occurs there. SQLite and a single backend worker remain the supported runtime.
+Corrections preserve originals, individual selections and revisions. Re-audits evaluate actual current content/recipients/variants. Edits or a replacement audit invalidate stale pending/approved decisions. Unknown languages are not resolved by placeholder copy. Claim rules distinguish unsupported guarantees from verified/user-attested evidence and manual review; the system does not independently prove a claim true or false.
 
-## 6. Governance policy remains deterministic
+## Salesforce and Agentforce implementation
 
-1. **Consent Guardian:** explicit stored permission is required; denied and unknown states block; email permission never grants SMS authorization.
-2. **Claim Verifier:** transparent patterns inspect subject/body/variants. Missing evidence blocks supported guarantee patterns; references without verification require review. Evidence marked verified is user-attested, not independently fact-checked.
-3. **Inclusion Auditor:** actual language preferences versus declared copy variants; missing image alt attributes; simple sentence-length heuristic. Unknown language cannot be cleared with a placeholder variant.
-4. **Remediation Coordinator:** computed exclusions, phrase substitutions, editorial language templates and explicit accessibility proposals. No silent application.
-5. **Governance Gate:** latest completed audit, exact current snapshot/version, no unresolved blocking findings, independent human decision and required language-review confirmation.
+Five custom objects: Fairgate_Content__c, Fairgate_Consent__c, Fairgate_Audit__c, Fairgate_Finding__c, Fairgate_Approval__c. The content object holds versioned email copy/variants/evidence; standard Campaign is not represented as Marketing Cloud content or journeys.
 
-Risk = min(100, 35×critical + 25×high + 10×medium + 5×low), with informational findings contributing 0. The main campaign initially contributes 105 raw points, capped at 100. Contributions are per finding, not per contact.
+Permission sets: Fairgate_Reader, Fairgate_Operator, Fairgate_Reviewer; Fairgate_BridgeAccess grants protected principal access. Reviewer/sync permissions are rechecked against Salesforce before privileged actions. Client-supplied reviewer names are ignored in connected mode.
 
-A score is an internal prototype indicator, not a compliance certification or proof that text is true. Agentforce cannot override these rules. The core stages are software functions, not five LLM agents. Optional semantic analysis beyond Agentforce is not added.
+The real External Client App uses S256 PKCE, JWT-based user tokens and the localhost callback. Access/refresh tokens are encrypted server-side; browser cookies contain opaque random session IDs. The deployment uses a public PKCE client, so a consumer secret is not required. Global OAuth metadata and private configuration are ignored by Git.
 
-Edits, restoring revisions, new audits and relevant CRM changes invalidate previous approval. Shared-contact permission refreshes also revise affected local campaigns. Approval is attributed to the actual Salesforce user ID in connected mode; client-supplied names are ignored. Application history is not cryptographically immutable.
+Writeback requires current matching audit/approval, no blockers, exact org mapping, unchanged remote source fingerprint, a privileged reviewer and explicit server write enablement. Stable external IDs plus an all-or-none composite transaction prevent ordinary duplicates/partial success. Every Salesforce subresponse is checked; failures remain failures locally. No Campaign activation or delivery fields are written.
 
-## 7. Authentication and security model
+The seven deployed Apex invocables support GetCampaign, RunAudit, GetAuditStatus, ExplainFindings, GetRemediation, CompareVersions and CheckEligibility. Apex enforces custom permission and USER_MODE Campaign access. The machine bridge exposes no editing, applying, approval, consent change, export, reset or sending action.
 
-Connected mode implements user authorization-code OAuth with S256 PKCE, browser-bound one-time state, verified Salesforce userinfo, exact domain/org matching, server-side encrypted tokens, opaque HttpOnly/SameSite cookies, CSRF/origin checks and eight-hour local sessions. Refresh tokens renew API access. Logout attempts revocation and removes the session. HTTPS deployment requires Secure cookies. Expired session/state data is pruned at startup.
+Agent Script plus retrieved Bot/BotVersion/GenAiPlannerBundle metadata is in `salesforce/force-app/main/default`. Actual version-2 conversational checks invoked all five read/recommendation actions; real audit execution/status also have conversational evidence. See `docs/verification.md` and sanitized `docs/evidence/` for exact versions/results.
 
-The application resolves explicit permission-set assignments:
+Live testing found a chat/callback lock conflict and inaccurate model claims. The lock is now released around external calls while a persisted sending state blocks concurrent messages. Agent instructions explicitly require the appropriate data action, prohibit summing overlapping affected counts, and distinguish proposals from applied changes. Actual campaign counts/version context are supplied server-side. The UI warns that generated answers can be mistaken. Hard governance rules never consume generated answers as approval authority.
 
-- Reader: local reads.
-- Operator: audit, edit imported drafts, import/refresh and Agentforce interaction.
-- Reviewer: operator capabilities plus human decisions and approved evidence sync.
+## Screens and APIs
 
-Review/sync re-check remote permission assignments before executing. Salesforce still enforces remote object/field/record access. This is a single-org shared workspace: authorized local readers can inspect previously imported workspace data. Per-campaign local ACLs and multi-tenant isolation are not implemented. Read `docs/security.md` before any broader deployment.
+Screens: overview, searchable campaign management/detail, Audit Center, Remediation, Governance, History, Salesforce Integration Center, Agentforce Workspace, Reports & Evidence, Settings, and isolated `/demo`. Connected mode redirects `/demo` to the workspace; no connected reset is exposed.
 
-The optional tunnel edge exposes only POST `/actions` through a narrow proxy, not the main API. Its long protected token is stored in Salesforce Named/External Credentials and local private server configuration. Apex checks the real execution user's Campaign access and agent-action permission. Administrative, reset, review, edit and export routes are absent from the bridge.
+New integration endpoints include `/api/auth/*`, `/api/integrations/salesforce/{test,campaigns,import,refresh,export}`, `/api/integrations/events`, `/api/agentforce/sessions` and message/history/end operations, `/api/campaigns/{id}/report.pdf`, `/api/campaigns/{id}/evidence.json`, and `/bridge/actions`. The original governance endpoints remain available; `/docs` generates their exact OpenAPI contract.
 
-## 8. Salesforce mapping and writeback
+All overview metrics, activity, findings, comparison data and reports come from persistence. Status becomes Connected only after an actual authenticated Salesforce API success. Chat replies come from Salesforce, never a local scripted fallback. Conversation history is bound to Salesforce user plus org and survives sign-in changes.
 
-Standard Campaign records supply identity/context, not complete marketing content or Marketing Cloud Journeys. Versioned copy comes from `Fairgate_Content__c`; source consent comes from `Fairgate_Consent__c` plus Contact opt-out. An opt-out always wins. False opt-out alone is unknown. Affirmative permission requires a current granted email record with source/time/evidence. Leads and unconfigured language data are not invented.
+## Start and test on this machine
 
-The Integration Center supports actual API health/permissions checks, readable campaign selection, explicit import and expected-version refresh. Duplicate imports are prevented. Connected campaigns originate in CRM; standalone local campaign creation remains a demo feature. Refresh keeps earlier local versions and invalidates stale review.
-
-Writeback requires authorized human sync, server write enablement, current matching audit/approval, no blockers, correct org mapping and a fresh unchanged CRM source fingerprint. Stable external IDs and all-or-none composite requests prevent ordinary duplicates and partial success. Rejected/uncertain operations never become local successful sync records. Resolved original findings remain exportable even if the approved audit is clean.
-
-Governance objects:
-
-- `Fairgate_Audit__c`: campaign/version, final/original risk, audience and eligible counts, exclusions, policy status, snapshot hash, evidence.
-- `Fairgate_Finding__c`: rule/severity, explanation, affected count, evidence and resolved state.
-- `Fairgate_Approval__c`: decision, actual reviewer, timestamp, comments and version.
-
-The source supports 25 composite subrequests; larger evidence transactions fail clearly instead of truncating. No Contact permission updates, Campaign activation or Marketing Cloud sends are performed.
-
-## 9. Agentforce architecture and current limit
-
-The intended custom agent is **FAIRGATE Governance Agent**. Its authoring bundle and instructions are in DX source. Seven Apex invocables cover campaign retrieval, audit execution, status, explanation, remediation recommendation, revision comparison and eligibility. They call actual backend actions and return actual stored data. No approve/apply/send tool exists. A missing campaign ID/context prompts for an ID; automatic latest-campaign discovery is not implemented.
-
-The frontend uses the actual Salesforce Agent API through the server. It can start owned sessions, send synchronous messages, persist real responses, show recorded action events and end sessions. User-bound JWT access with `bypassUser=false` is used, subject to ECA setup. Missing configuration, quotas and failures are surfaced honestly; no synthetic fallback reply is generated.
-
-Live Agent Script compilation/publication, active agent identity, ECA scopes, Named Credentials, HTTPS edge and a successful real conversation remain unverified. The installed CLI reports missing org authorization when asked to compile the bundle. This is an authorization/setup blocker, not proven evidence that the free edition cannot support it.
-
-## 10. Screens and API
-
-Screens: Overview; Campaigns and details; AI Audit Center; Remediation; Governance; History with event filtering; Salesforce Integration Center; Agentforce Workspace; Reports & Evidence; Settings; Live Demo. All metric values, histories and downloads come from backend state. The demo preserves the tested correction and approval flow.
-
-Original API contracts remain, including campaigns, audits, remediation, approvals, revisions, history and reset. Added routes include:
-
-```text
-GET  /api/auth/session
-GET  /api/auth/login
-GET  /api/auth/callback
-POST /api/auth/logout
-GET  /api/settings
-GET  /api/integrations/status
-POST /api/integrations/salesforce/test
-GET  /api/integrations/salesforce/campaigns
-POST /api/integrations/salesforce/import/{external_id}
-POST /api/integrations/salesforce/refresh/{external_id}?expected_version=...
-POST /api/integrations/salesforce/export/{approval_id}
-GET  /api/integrations/events
-POST /api/agentforce/sessions
-GET  /api/agentforce/sessions/{id}
-POST /api/agentforce/sessions/{id}/messages
-DELETE /api/agentforce/sessions/{id}
-GET  /api/campaigns/{id}/eligibility
-GET  /api/campaigns/{id}/report.pdf
-GET  /api/campaigns/{id}/evidence.json
-POST /bridge/actions                 # separately authenticated machine scope
-```
-
-Connected reads and mutations are protected server-side. Demo reset is forbidden in connected mode. Generated OpenAPI is available locally at `/docs` and `/openapi.json`.
-
-## 11. Commands
+Private `.env` is already configured for connected mode and is not committed.
 
 ```bash
-# Existing local environment:
+# Frontend + backend, after stopping any existing copies on the same ports
 .venv/bin/python scripts/dev.py
-# Fresh dependencies if needed:
-.venv/bin/pip install -r backend/requirements.txt
-npm ci --prefix frontend
-# Unit/API and frontend checks:
+# Open http://localhost:3001 and sign in through Salesforce
+```
+
+To start services separately:
+
+```bash
+.venv/bin/python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 --no-access-log
+npm run dev --prefix frontend
+```
+
+For actual agent action calls, two additional terminals:
+
+```bash
+.venv/bin/python -m uvicorn scripts.bridge_proxy:app --host 127.0.0.1 --port 8001 --no-access-log
+.tools/bin/cloudflared tunnel --url http://127.0.0.1:8001 --no-autoupdate
+# Configure the HTTPS origin printed by the tunnel, once per new hostname:
+.venv/bin/python scripts/configure_bridge.py --url https://YOUR-ACTUAL-HOST.trycloudflare.com
+```
+
+Only the restricted proxy is exposed. Main API, database, browser UI and administrative endpoints stay local. Cloudflare is a free temporary development tunnel; its hostname changes on restart. A checksum-verified official Linux cloudflared package is installed under ignored `.tools/`. The SSH fallback `scripts/bridge_tunnel.py` verifies localhost.run's published host key and updates the credential after domain rotation.
+
+```bash
+# Isolated synthetic demo; stop connected service ports first
+APP_MODE=demo DATABASE_URL=sqlite:///./backend/fairgate.db .venv/bin/python scripts/dev.py
+# Backend tests use a temporary isolated SQLite database
 .venv/bin/python -m pytest backend/tests -q
 npm run build --prefix frontend
-# Start services before real local browser checks:
+# Browser tests require the isolated demo, never the connected database
 .venv/bin/python scripts/browser_smoke.py
 .venv/bin/python scripts/enterprise_smoke.py
-# CLI authorization (official browser login; never chat secrets):
-scripts/sf.sh org login web --alias fairgate-dev --set-default
-# Reproducible DX deployment and explicit synthetic dev-org seed:
-scripts/deploy_salesforce.sh fairgate-dev
-.venv/bin/python scripts/seed_salesforce.py --target-org fairgate-dev --confirm-synthetic-seed
-# Private connected setup and real read-only org evidence:
-.venv/bin/python scripts/configure.py
+# Actual read-only Salesforce object verification
 .venv/bin/python scripts/verify_live.py --target-org fairgate-dev
 ```
 
-Demo URL: `http://127.0.0.1:3001/demo`; API: `http://127.0.0.1:8000`; docs: `/docs`. The combined launcher picks available ports in demo mode, but connected ports must match OAuth/tunnel configuration. No server is assumed to remain running after a verification session.
+For a fresh checkout, install `backend/requirements.txt`, `backend/requirements-dev.txt`, frontend dependencies and Salesforce CLI, then follow `docs/salesforce.md` and `docs/agentforce.md`. The local sf wrapper selects installed Node 22 when needed. Personal Salesforce login, CAPTCHA and MFA remain official browser interactions; never send secrets or codes through chat.
 
-## 12. Executed checks and outstanding work
+## Verification and evidence
 
-Baseline: 42 tests, build and original Chrome journey passed before major changes. Enterprise checks currently record **77 passing backend tests**, production build and two passing real-Chrome/local-service journeys. Enterprise browser tests cover all 11 routes at 390px, truthful unavailable integrations, evidence downloads and an explicitly injected HTTP error. CLI 2.146.3 works under Node 22.22.3; source-to-metadata conversion and XML parsing pass. The router was upgraded to patched 7.18.7; the production dependency audit reports zero vulnerabilities.
+81 backend tests pass; TypeScript/Vite production build passes. Original and enterprise Chrome/demo suites pass without page errors, including all 11 routes at 390px. Actual object describes, metadata deployment, two targeted Apex tests, owner OAuth, CRM import, Agent API sessions/action calls, owner human approval, writeback/idempotency and Salesforce read-after-write have executed successfully.
 
-External integrations in tests are clearly mocked; no mocked result proves a live org. See `docs/verification.md` and tracked evidence for current test results and exact blockers.
+The org's bundled sample Apex tests have unrelated ExperienceController compilation errors. FAIRGATE uses RunSpecifiedTests/FairgateActionsTest and leaves the sample app unchanged. No remote GitHub Actions run is claimed; the workflow is manually triggered to avoid unnecessary free-minute usage.
 
-Remaining live acceptance work:
+Automated connected checks use a temporary server-side QA session derived from the owner's completed real OAuth after live identity/permission validation. They are not proof of automated CAPTCHA/MFA/login. The owner completed OAuth and the final human decision interactively. Temporary QA session cookies/tokens remain in memory and are removed afterward.
 
-1. Confirm that the user’s reported new account includes a Developer Edition org, identify its domain, and complete CLI authorization.
-2. Check actual free entitlements, API usage, Agent API availability and user permissions.
-3. Deploy/compile/test the Apex/DX source; resolve actual org validation output.
-4. Configure ECA, local secrets, human OAuth, Named/External Credential and restricted HTTPS edge.
-5. Validate/publish/activate the custom agent and set its real ID.
-6. Seed/import the actual synthetic Salesforce campaign, invoke the real agent/actions, manually correct/re-audit/approve, sync evidence and inspect Salesforce records.
-7. Record real sanitized verification evidence before closing those criteria.
+## Genuine remaining limitations and sensible next work
 
-No paid subscription, card, paid external model or billable hosting is authorized. No free-tier inability is claimed without inspecting the actual org.
+- Development runtime: one org, shared local workspace, SQLite and one worker. No per-campaign local sharing model, multi-tenancy or durable worker queue. Imported data should only be shared among authorized workspace readers.
+- Free tunnels require this machine/network to remain running, have no production SLA, and need endpoint refresh after restart. No production deployment is claimed.
+- Agentforce responses are probabilistic; they can still be inaccurate. Preserve deterministic gates and substantive human review. New responses/versions should be evaluated against actual action events and stored facts.
+- No automatic discovery of “latest campaign” without context/ID. Import/select an authorized campaign first.
+- Policy analyzers are transparent prototypes, not comprehensive legal, factual or accessibility certification. Arabic editorial variants need fluent review; PDF Arabic shaping is limited and full JSON is the canonical multilingual evidence.
+- Legacy form state has broad types. Refactoring it into fully typed feature modules and adding stronger source-data ACL enforcement would be useful next steps.
+- Free org quotas/entitlements are observed rather than guaranteed forever. Do not enable paid plans or another AI API without explicit budget authorization.
 
-## 13. Context for the next assistant
-
-Continue from this implementation branch; preserve the working local workflow and tests. Read `README.md`, `docs/security.md`, `docs/salesforce.md`, `docs/agentforce.md` and `docs/verification.md`. Do not rebuild from scratch or describe an unconnected adapter as a live integration. Account signup/authorization is the current external dependency; handle all implementable code and metadata work automatically, while leaving passwords, verification codes, CAPTCHA, MFA and personal consent in the user's official browser flow. Preserve deterministic gates, real reviewer identity, version integrity, clear uncertainty and the no-message-sending invariant. Private GitHub access may be unavailable in another ChatGPT session; request relevant source files when needed rather than inventing them.
+Further hardening should focus on campaign-level authorization, durable jobs/concurrency, evaluated Agentforce grounding, stronger service identity/rate limits and Arabic PDF rendering. Preserve the functioning Salesforce vertical slice and its version/consent/approval safeguards.

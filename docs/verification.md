@@ -1,47 +1,62 @@
-# Verification ledger — enterprise development branch
+# Verification ledger
 
-Date: 2 December 2026. These categories distinguish executed local checks from external work that is still blocked. Baseline implementation was commit `c070647`; preserved handoff baseline is `30f60e6`.
+Updated 3 December 2026. External success below comes from the authorized free Developer Edition, not HTTP mocks. Original baseline: `c070647`; preserved handoff: `30f60e6`.
 
-## Original baseline, executed before implementation
+## Local automated checks
 
-- Backend: **42 passed**, one upstream Starlette/AnyIO deprecation warning.
-- TypeScript + Vite build: **passed**.
-- Original real Chrome/local-backend workflow: **passed**, no JavaScript page errors.
-- No Salesforce authorization or configured credentials were found. Initial CLI was absent; the installed CLI later confirmed zero authenticated orgs.
+- Original baseline: 42 backend tests, production build, and original Chrome workflow passed before major changes.
+- Current backend suite: **81 passed**, one upstream Starlette/AnyIO deprecation warning. Coverage includes consent, claims, inclusion, scoring, remediation, versions, approval/rejection, stale data, OAuth/PKCE/state, encrypted sessions, CSRF, role revocation, forged reviewer prevention, Salesforce pagination/errors/writeback, source fingerprints, bridge restrictions, Agent API contracts, PDF/JSON, migrations and offline reset.
+- Added regression coverage for the live-discovered chat/action lock conflict, parallel-send rejection, conversation ownership across sign-ins, real stored context totals, and connection-health failures.
+- TypeScript and Vite production build: passed. React Router 7.18.7; production dependency audit previously found zero vulnerabilities.
+- Original real Chrome workflow: passed against an isolated demo backend on ports 3002/8002. Covers 100→70 recipients, risk 100→0, correction selection, re-audit, approval, persistence, CRUD/search, reset, and 390px layout. No page errors.
+- Enterprise Chrome checks: passed against the isolated demo. All 11 routes at 390px, mobile navigation, actual PDF/JSON downloads, unavailable integrations, controlled HTTP 503 failures and startup retry. No page errors.
+- Tests requiring reset run against a separate synthetic database. The connected database and owner's main draft are preserved.
+- CLI 2.146.3 runs using Node 22.22.3. Metadata conversion passed. SQLite is migrated through `0004_conversation_owner`.
 
-## Enterprise implementation, executed locally
+## Real Salesforce verification
 
-- Backend: **77 passed**, one upstream Starlette/AnyIO warning. Includes original policy/version/remediation workflow and new encrypted sessions, PKCE/state binding, CSRF, role denial, revoked review permission, forged reviewer rejection, consent mapping, CRM import/refresh, pagination, source-change sync blocking, idempotent and rejected writeback, bridge restrictions, actual saved bridge findings, mocked Agent API contract/history/failure behavior, PDF/JSON evidence, non-destructive migrations, unknown-language placeholder prevention, and shared-contact invalidation.
-- TypeScript + Vite production build: **passed** after frontend refactor. React Router was upgraded to patched 7.18.7; production dependency audit reports zero vulnerabilities. Relevant checks were repeated after the change.
-- Original full Chrome journey against the changed UI and actual local backend: **passed** after updating the overview/integration selectors for the new UI. Calculated audience 100→70, score 100→0, human approval, reload persistence, campaign creation/edit/search and reset all work.
-- Enterprise Chrome checks against the actual local backend: **passed**. Agentforce unavailable state is truthful; unconfigured CRM operations are disabled; PDF and JSON downloads contain real persisted data; all 11 routes fit a 390px viewport; mobile navigation works. One explicit HTTP 503 transport injection verifies the UI error state. No uncaught JavaScript errors.
-- SQLite: existing database backed up to ignored `artifacts/backups/pre-enterprise.db`; startup migration preserved the known legacy schema and created enterprise tables. A dedicated regression test verifies preserved legacy data.
-- Salesforce CLI **2.146.3**, Node **22.22.3**: version and org-list commands executed. Node 20 failed on a CLI dependency; the wrapper now selects the installed Node 22 binary.
-- Salesforce DX source-to-metadata conversion: **passed**, no warnings. XML files parsed successfully. This is packaging validation only, not Apex compilation or org deployment.
+| Check | Executed result |
+| --- | --- |
+| Organization | `00DQy000014P0oQMAS`, OrganizationType **Developer Edition**, My Domain `itminds-dev-ed.develop.my.salesforce.com` |
+| Authentication | Official CLI browser authorization and owner-completed FAIRGATE OAuth/PKCE login; userinfo/permission-set queries succeeded |
+| Objects | Campaign, Contact, CampaignMember and all five FAIRGATE custom objects returned HTTP 200 describes |
+| Metadata | Objects/fields/custom permission deployed; Apex and FAIRGATE permission sets deployed |
+| Apex tests | `FairgateActionsTest`: 2 passed. Initial RunLocalTests exposed unrelated bundled ExperienceController compilation failures; targeted FAIRGATE tests passed without changing the sample app |
+| OAuth application | External Client App deployed with S256 PKCE, JWT user access tokens and public-client settings; callback `http://localhost:3001/api/auth/callback` |
+| Human permissions | Real owner assigned FAIRGATE Reviewer; dedicated agent user assigned Operator and restricted credential principal access |
+| Synthetic CRM seed | 100 real synthetic Contact, consent and CampaignMember records. 20 denied, 10 unknown, 70 granted; 30 Arabic and 70 French |
+| Presenter campaign | Salesforce `701Qy00002VS8MLIA1`, imported as local campaign 1 |
+| Isolated live QA campaign | Salesforce `701Qy00002VUxhJIAT`, imported as local campaign 2; uses the same synthetic contacts |
+| Actual audit/remediation | Audit 7 risk 100; selected corrections create v2 with 70 recipients; audit 8 risk 0; initial approval attempt correctly blocked |
+| Human decision | Owner approved v2 through the application as verified Salesforce user `005Qy00001j8cdZIAQ`; approval 1 references audit 8 |
+| Writeback | Actual all-or-none composite saved 6 records: audit, four resolved findings, approval. Repeated request returned idempotent success and did not create duplicates |
+| Read-after-write | Salesforce audit `a06Qy00000ZNyIfIAL`, approval `a05Qy00001j90snIAA`, four resolved finding records queried successfully; risk 0, original risk 100, audience 70, version 2 |
+| No activation | QA Campaign.IsActive remains **false**; no delivery operation exists |
 
-Ignored artifacts: `artifacts/browser-results.json`, `artifacts/enterprise-browser-results.json`, screenshots, browser PDF/JSON downloads and database backups. Baseline facts are tracked in `docs/evidence/baseline-2026-12-02.json`.
+The org reported 15,000 daily API requests with 14,960 remaining before synthetic seeding. This is an observed org quota, not a promise of future entitlement. No credit card, subscription or paid API was configured.
 
-## Mocked external integration tests
+## Real Agentforce verification
 
-Salesforce/Agentforce transports in unit tests are explicitly mocked. They verify request/response contracts, authorization boundaries and safe failure behavior, not a real connection. Locally generated data remains synthetic.
+`FAIRGATE Governance Agent`, API name `FairgateGovernance`, ID `0XxQy000003IPsfKAG`, compiled and published in Salesforce. Version 2 activated successfully. A dedicated agent user was provisioned with the required Salesforce agent permission sets.
 
-## Live Salesforce and Agentforce: not verified
+Actual Agent API sessions, messages and session termination succeeded with `bypassUser=false`. The real agent invoked RunAudit and GetAuditStatus through Apex → protected Named Credential → HTTPS bridge → actual persisted backend audit. Its response identified the calculated 20 opt-outs, 10 missing consent records, unsupported guarantee and 30 missing Arabic preferences, with the persisted audit ID.
 
-| Check | State | Evidence/blocker |
-| --- | --- | --- |
-| Free Developer Edition account | Pending signup/verification | User reports account creation in regular Chrome; Developer Edition org/domain and authorization still require verification |
-| Authenticated org access | Blocked | CLI org list returned zero authenticated organizations; first official browser login attempt ended with SOCKET_TIMEOUT |
-| Live Apex deployment/tests | Not executed | Requires authorized development org |
-| Agent Script compilation | Blocked | CLI returns `NamedOrgNotFoundError`: no authorization information for `fairgate-dev` |
-| Agent publication/activation | Not executed | Needs successful compile, permissions and org entitlements |
-| Actual Agent API session/reply | Not executed | No activated configured agent or authorized user token |
-| HTTPS bridge + Named Credential | Not connected | Requires org and protected credential setup |
-| Real CRM import and approved writeback | Not executed | Needs authorized org, metadata and human OAuth session |
-| Free quotas/Agent API entitlement in this org | Unknown | No org is accessible; do not mislabel this as a verified free-tier restriction |
-| Remote CI | Not executed | Manually triggered workflow added; no Actions run claimed |
+The seven invocable actions were also exercised through Salesforce's actual custom-Apex action REST API. This proves their live API/callout boundary; it is separately recorded from conversational selection of each action. The final per-action conversational ledger is in `docs/evidence/live-enterprise-2026-12-03.json` when available.
 
-The read-only `scripts/verify_live.py` exits with a clear blocker when authorization is absent. No external integration is marked complete from source or mocks. No marketing messages have been sent and no delivery adapter exists.
+Early live testing exposed two issues which were corrected: holding the governance lock across an Agent API call caused callback starvation; a free localhost.run tunnel rotated its hostname. The lock is now released during external calls, with a persisted sending state rejecting parallel requests. A verified official Cloudflare quick tunnel now targets only port 8001. Named Credential values are stored encrypted in Salesforce. An SSH fallback supervisor can update the endpoint after rotation.
 
-## Conditions for closing live acceptance criteria
+A model reply also incorrectly inferred audience size and described proposed changes as applied. Version 2 adds explicit action-routing/grounding instructions, and the backend supplies real counts/version context. Agent replies remain generated assistance, with an explicit UI notice. Deterministic policy gates remain authoritative; model text is never used to approve or modify campaigns.
 
-Complete official account verification and CLI authorization, deploy and test metadata, configure ECA/Named Credentials and the restricted HTTPS edge, import the synthetic actual CRM records, execute the seven required actions through the real activated agent, approve under a real reviewer identity, synchronize evidence, and inspect resulting Salesforce records. Record sanitized actual IDs/timestamps/results only; do not capture passwords, tokens or verification codes.
+## Browser/auth evidence boundary
+
+Owner OAuth and human approval were completed interactively by the owner. Automated connected API/browser verification uses a short-lived local QA session derived server-side from that completed OAuth identity after fresh real org/permission checks. Tokens/cookies stay in memory, the QA session is removed afterward, and refresh tokens are excluded. This is not a claim that CAPTCHA/MFA/OAuth interaction was browser-automated. No application authentication bypass endpoint exists.
+
+Ignored artifacts include actual API receipts, agent messages/events, screenshots, PDF/JSON exports, database backups and browser result JSON. Sanitized evidence is tracked in `docs/evidence/`. No remote GitHub Actions run is claimed.
+
+## Remaining limits
+
+Free tunnels are temporary development infrastructure, require a running machine/network, and have no production SLA. Full-org sample tests remain broken independently of FAIRGATE. Agent responses can be inaccurate; local policy checks, a genuine human decision and version-safe writeback are the authority. Single-org/shared-workspace access, SQLite/one worker and process-local jobs are prototype constraints. No claim of production security certification or legal compliance is made.
+
+## Resume check on 3 December
+
+After an interrupted runtime stopped the services, the frontend/backend/proxy were restarted. API health returned HTTP 200 in connected mode with delivery disabled. The backend suite again passed 81 tests and the production build passed after bounding the activity list. Cloudflare quick-tunnel provisioning then returned HTTP 429; the free SSH fallback was attempted. Earlier successful live receipts remain evidence of executed functionality, not a guarantee of present tunnel availability. Owner OAuth sessions expire after eight hours and may require signing in again.

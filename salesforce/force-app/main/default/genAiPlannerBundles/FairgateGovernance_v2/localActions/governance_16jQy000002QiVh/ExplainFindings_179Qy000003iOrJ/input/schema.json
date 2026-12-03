@@ -1,0 +1,14 @@
+{
+  "required" : [ "campaignId" ],
+  "unevaluatedProperties" : false,
+  "properties" : {
+    "campaignId" : {
+      "title" : "Campaign Id",
+      "description" : "Authorized Salesforce Campaign record ID, not a local integer ID.",
+      "lightning:type" : "lightning__textType",
+      "lightning:isPII" : false,
+      "copilotAction:isUserInput" : false
+    }
+  },
+  "lightning:type" : "lightning__objectType"
+}

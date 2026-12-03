@@ -2,7 +2,7 @@
 
 ## Verified and unverified states
 
-The application contains actual Salesforce HTTP/OAuth code, DX objects/fields/permission sets and Apex source. Local tests mock external transports intentionally. CLI source-to-metadata conversion succeeds. **No authorized live org is connected yet; deployment, permissions, writeback and Agentforce are not live-verified.** Installing CLI or configuring credentials is not proof of a connection.
+The authorized Developer Edition `00DQy000014P0oQMAS` is connected through official CLI authorization and real user OAuth. Objects, fields, permission sets, Apex and External Client App metadata have deployed successfully. Synthetic CRM import, a real Agentforce agent, owner human approval and actual Salesforce governance writeback have live evidence. See [verification](verification.md); unit HTTP mocks remain a separate test category.
 
 On 2 December 2026 the official [free development environments page](https://developer.salesforce.com/free-trials) offers an ongoing Developer Edition with Agentforce and Data 360. Choose that Developer Edition, not a paid subscription or a time-limited commercial product trial. Salesforce documents a 150 LLM-generation-request/hour Developer Edition limit in [its setup guidance](https://help.salesforce.com/s/articleView?id=xcloud.overview_developer_edition_agentforce_datacloud.htm&language=en_US&type=5). Actual entitlements, API allocations, storage and Agent API availability must be checked inside the newly authorized org; none are assumed unlimited. No billing/card setup is part of this project.
 
@@ -23,7 +23,7 @@ On 2 December 2026 the official [free development environments page](https://dev
    scripts/deploy_salesforce.sh fairgate-dev
    ```
 
-   The script deploys objects/custom permissions, then Apex and permission sets with tests. It never activates a marketing campaign. Deployment has not yet been run successfully against a live org; adjust any org-specific metadata issues from real validation output rather than assuming success.
+   The script deploys objects/custom permissions, then Apex and permission sets with tests. It never activates a marketing campaign. The deployment has passed against the authorized live org. It uses RunSpecifiedTests/FairgateActionsTest because unrelated sample-app tests in this org fail to compile. The two FAIRGATE Apex tests pass; the sample app was not changed.
 5. Assign the appropriate permission set to the actual human user. For a single-user development demonstration use `Fairgate_Reviewer`:
 
    ```bash
@@ -32,7 +32,7 @@ On 2 December 2026 the official [free development environments page](https://dev
 
 6. Configure an External Client App, then run `.venv/bin/python scripts/configure.py` locally. This writes private `.env` configuration (0600), an encryption key, bridge token, separate database path and fixed callback. It does not ask for a Salesforce password. Start the application and sign in with Salesforce at `/api/auth/login`.
 
-Connected mode uses the `127.0.0.1` hostname consistently and does not silently change callback/bridge ports. Free configured ports or explicitly update the ECA/server settings if needed.
+Connected mode uses the `localhost` hostname consistently and does not silently change callback/bridge ports. Free configured ports or explicitly update the ECA/server settings if needed.
 
 ## External Client App
 
@@ -42,10 +42,10 @@ Prefer ECA instead of creating a legacy Connected App. In Salesforce Setup → E
 .venv/bin/python scripts/generate_eca.py
 ```
 
-It prompts for an administrator email in the terminal; generated header/OAuth scopes can be deployed after enabling ECA support. Global OAuth policy, consumer credentials and exact callback must be configured in official Setup. Global ECA metadata can contain secrets and is ignored by Git.
+It prompts for an administrator email in the terminal; generated header/OAuth scopes can be deployed after enabling ECA support. The generator also prepares ignored global OAuth settings when absent. Global settings can be deployed alongside header/scopes; an existing retrieved credential file is preserved. The live setup uses public-client PKCE (consumer secret optional and no secret required for refresh), PKCE required, and JWT user tokens. Global ECA metadata can contain secrets and is ignored by Git.
 
-- Callback: `http://127.0.0.1:3001/api/auth/callback` for local development; match exactly.
-- Authorization code/web server flow with S256 PKCE; keep PKCE enabled.
+- Callback: `http://localhost:3001/api/auth/callback` for local development; match exactly.
+- Authorization code/web server flow with S256 PKCE; keep PKCE enabled. Salesforce rejected an HTTP numeric-loopback callback in live deployment; use `localhost`, not `127.0.0.1`, for this configured callback.
 - Scopes: API, refresh/offline, OpenID, chatbot services and Salesforce API Platform.
 - Enable JWT-based access tokens for named users for Agent API compatibility.
 - Use the human user's permission-aware token; the application uses `bypassUser=false` when starting the agent.

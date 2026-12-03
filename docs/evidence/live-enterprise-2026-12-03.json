@@ -1,0 +1,424 @@
+{
+  "updated": "2026-12-03",
+  "environment": "Authorized free Salesforce Developer Edition; synthetic CRM records only",
+  "backend_tests": {
+    "passed": 81,
+    "warning": "Upstream Starlette/AnyIO deprecation"
+  },
+  "frontend_build": "passed",
+  "live": {
+    "org": {
+      "live": true,
+      "organization_id": "00DQy000014P0oQMAS",
+      "checks": [
+        {
+          "object": "Campaign",
+          "http_status": 200,
+          "verified": true
+        },
+        {
+          "object": "Contact",
+          "http_status": 200,
+          "verified": true
+        },
+        {
+          "object": "CampaignMember",
+          "http_status": 200,
+          "verified": true
+        },
+        {
+          "object": "Fairgate_Content__c",
+          "http_status": 200,
+          "verified": true
+        },
+        {
+          "object": "Fairgate_Consent__c",
+          "http_status": 200,
+          "verified": true
+        },
+        {
+          "object": "Fairgate_Audit__c",
+          "http_status": 200,
+          "verified": true
+        },
+        {
+          "object": "Fairgate_Finding__c",
+          "http_status": 200,
+          "verified": true
+        },
+        {
+          "object": "Fairgate_Approval__c",
+          "http_status": 200,
+          "verified": true
+        }
+      ],
+      "agentforce_live": false,
+      "passed": true
+    },
+    "agent_v2_audit": {
+      "live": true,
+      "auth": "Real browser OAuth completed by owner; temporary QA session derived server-side after live org/permission validation. Not a second automated OAuth browser test.",
+      "organization_id": "00DQy000014P0oQMAS",
+      "campaign_external_id": "701Qy00002VS8MLIA1",
+      "checks": [],
+      "campaign_id": 1,
+      "agent_version": 2,
+      "conversation_id": "84330b37-0940-423c-bdcd-10cdef4fbaa8",
+      "action_events": [
+        {
+          "id": 68,
+          "operation": "agent_action",
+          "status": "succeeded",
+          "campaign_id": 1,
+          "organization_id": "00DQy000014P0oQMAS",
+          "actor": "Agentforce named credential",
+          "external_id": null,
+          "details": {
+            "action": "explain_findings",
+            "result_status": "completed",
+            "audit_id": 9
+          },
+          "timestamp": "2026-12-03T00:12:52.958410+00:00"
+        },
+        {
+          "id": 67,
+          "operation": "agent_action",
+          "status": "succeeded",
+          "campaign_id": 1,
+          "organization_id": "00DQy000014P0oQMAS",
+          "actor": "Agentforce named credential",
+          "external_id": null,
+          "details": {
+            "action": "get_campaign",
+            "result_status": "review_ready",
+            "audit_id": null
+          },
+          "timestamp": "2026-12-03T00:12:51.819027+00:00"
+        },
+        {
+          "id": 66,
+          "operation": "agent_action",
+          "status": "succeeded",
+          "campaign_id": 1,
+          "organization_id": "00DQy000014P0oQMAS",
+          "actor": "Agentforce named credential",
+          "external_id": null,
+          "details": {
+            "action": "get_audit_status",
+            "result_status": "completed",
+            "audit_id": 9
+          },
+          "timestamp": "2026-12-03T00:12:49.601975+00:00"
+        },
+        {
+          "id": 64,
+          "operation": "agent_action",
+          "status": "succeeded",
+          "campaign_id": 1,
+          "organization_id": "00DQy000014P0oQMAS",
+          "actor": "Agentforce named credential",
+          "external_id": null,
+          "details": {
+            "action": "run_audit",
+            "result_status": "waiting",
+            "audit_id": 9
+          },
+          "timestamp": "2026-12-03T00:12:45.839831+00:00"
+        }
+      ],
+      "messages": [
+        "A new governance audit was run for the campaign \"Digital Future Morocco 2027\" (version 3, draft status). The audit completed successfully with a risk score of 0 and did not generate any findings—no issues or policy violations were detected in the current draft. The campaign is now marked as \"review_ready\" with 70 recipients.\n\nNo corrections have been proposed, and no approval decision has been made. If you need to review recommended corrections, check eligibility for human approval, or compare versions, let me know how you want to proceed."
+      ],
+      "verified_actions": [
+        "explain_findings",
+        "get_audit_status",
+        "get_campaign",
+        "run_audit"
+      ],
+      "passed": true
+    },
+    "agent_v2_read_actions": {
+      "live": true,
+      "auth": "Real browser OAuth completed by owner; temporary QA session derived server-side after live org/permission validation. Not a second automated OAuth browser test.",
+      "organization_id": "00DQy000014P0oQMAS",
+      "campaign_external_id": "701Qy00002VUxhJIAT",
+      "checks": [],
+      "conversation_id": "7b3cfa0b-2360-4af4-869d-183a5e491a18",
+      "verified_actions": [
+        "get_campaign",
+        "explain_findings",
+        "get_remediation",
+        "compare_versions",
+        "check_eligibility"
+      ],
+      "exchanges": [
+        {
+          "prompt": "Retrieve the actual campaign subject and total recipient count.",
+          "response": "The campaign subject is: \"Votre avenir commence ici\". The total recipient count is 70.\n\nIf you need more campaign details or want to review governance findings, let me know what you would like to do next.",
+          "new_action_events": [
+            {
+              "id": 53,
+              "operation": "agent_action",
+              "status": "succeeded",
+              "campaign_id": 2,
+              "organization_id": "00DQy000014P0oQMAS",
+              "actor": "Agentforce named credential",
+              "external_id": null,
+              "details": {
+                "action": "get_campaign",
+                "result_status": "approved_for_activation",
+                "audit_id": null
+              },
+              "timestamp": "2026-12-03T00:09:32.134068+00:00"
+            }
+          ],
+          "expected_action": "get_campaign",
+          "verified": true
+        },
+        {
+          "prompt": "Explain the stored findings from the current completed audit.",
+          "response": "The current completed audit for this campaign shows no stored findings. There are no issues or risks identified in the latest audit results.\n\nWould you like to see recommendations, eligibility status, or any other campaign details?",
+          "new_action_events": [
+            {
+              "id": 55,
+              "operation": "agent_action",
+              "status": "succeeded",
+              "campaign_id": 2,
+              "organization_id": "00DQy000014P0oQMAS",
+              "actor": "Agentforce named credential",
+              "external_id": null,
+              "details": {
+                "action": "explain_findings",
+                "result_status": "completed",
+                "audit_id": 8
+              },
+              "timestamp": "2026-12-03T00:09:40.379021+00:00"
+            }
+          ],
+          "expected_action": "explain_findings",
+          "verified": true
+        },
+        {
+          "prompt": "Retrieve the current remediation recommendations without applying anything.",
+          "response": "The current remediation recommendations for this campaign are proposals only and have not been applied. The main recommendation is to prepare language variants using deterministic editorial templates. Fluent human review is required before approval. An Arabic language variant is proposed:\n\n\"اكتشف فرص التعلم وتطوير المهارات العملية.\nاطّلع على تفاصيل البرنامج ومتطلبات التسجيل.\nالنتائج المهنية تختلف حسب الظروف الفردية.\"\n\nNo recipients are proposed for exclusion. Human action is required to review and approve these recommendations in FAIRGATE.\n\nWould you like to review eligibility, compare campaign versions, or need help with another aspect of this campaign?",
+          "new_action_events": [
+            {
+              "id": 57,
+              "operation": "agent_action",
+              "status": "succeeded",
+              "campaign_id": 2,
+              "organization_id": "00DQy000014P0oQMAS",
+              "actor": "Agentforce named credential",
+              "external_id": null,
+              "details": {
+                "action": "get_remediation",
+                "result_status": null,
+                "audit_id": null
+              },
+              "timestamp": "2026-12-03T00:09:48.718405+00:00"
+            }
+          ],
+          "expected_action": "get_remediation",
+          "verified": true
+        },
+        {
+          "prompt": "Compare the real saved original and corrected campaign versions.",
+          "response": "The real saved campaign versions differ as follows:\n\nVersion 1:\n\nSubject: \"Votre avenir commence ici\"\nMarketing content: \"Join Digital Future Morocco 2027! 100% guaranteed employment after graduation. Register today and transform your future.\"\nNo language variants\nRecipient count: 100\n\nVersion 2 (current version):\n\nSubject: \"Votre avenir commence ici\"\nMarketing content: \"Join Digital Future Morocco 2027! Career-focused learning and practical skills. Register today and transform your future.\"\nArabic language variant added\nRecipient count: 70\n\nKey changes: The marketing content was revised to remove the employment guarantee and focus on career and skills. An Arabic language variant was added, and the recipient count was reduced.\n\nWould you like to review eligibility, see audit explanations, or need help with another campaign detail?",
+          "new_action_events": [
+            {
+              "id": 59,
+              "operation": "agent_action",
+              "status": "succeeded",
+              "campaign_id": 2,
+              "organization_id": "00DQy000014P0oQMAS",
+              "actor": "Agentforce named credential",
+              "external_id": null,
+              "details": {
+                "action": "compare_versions",
+                "result_status": null,
+                "audit_id": null
+              },
+              "timestamp": "2026-12-03T00:09:55.989098+00:00"
+            }
+          ],
+          "expected_action": "compare_versions",
+          "verified": true
+        },
+        {
+          "prompt": "Is this current campaign eligible for human review? Check its actual policy eligibility.",
+          "response": "This current campaign is eligible for human review. Actual policy eligibility checks confirm that human approval is required before activation.\n\nWould you like to proceed with a specific review action or need more details about the campaign's status or content?",
+          "new_action_events": [
+            {
+              "id": 61,
+              "operation": "agent_action",
+              "status": "succeeded",
+              "campaign_id": 2,
+              "organization_id": "00DQy000014P0oQMAS",
+              "actor": "Agentforce named credential",
+              "external_id": null,
+              "details": {
+                "action": "check_eligibility",
+                "result_status": null,
+                "audit_id": null
+              },
+              "timestamp": "2026-12-03T00:10:03.839353+00:00"
+            }
+          ],
+          "expected_action": "check_eligibility",
+          "verified": true
+        }
+      ],
+      "passed": true
+    },
+    "writeback": {
+      "live": true,
+      "auth": "Real browser OAuth completed by owner; temporary QA session derived server-side after live org/permission validation. Not a second automated OAuth browser test.",
+      "organization_id": "00DQy000014P0oQMAS",
+      "campaign_external_id": "701Qy00002VUxhJIAT",
+      "checks": [],
+      "writeback": {
+        "stored": true,
+        "operation_id": 1,
+        "records": 6
+      },
+      "idempotent_repeat": {
+        "stored": true,
+        "idempotent": true,
+        "operation_id": 1,
+        "records": 6
+      },
+      "salesforce_audits": [
+        {
+          "attributes": {
+            "type": "Fairgate_Audit__c",
+            "url": "/services/data/v66.0/sobjects/Fairgate_Audit__c/a06Qy00000ZNyIfIAL"
+          },
+          "Id": "a06Qy00000ZNyIfIAL",
+          "Campaign__c": "701Qy00002VUxhJIAT",
+          "Version__c": 2.0,
+          "Risk_Score__c": 0.0,
+          "Original_Risk__c": 100.0,
+          "Audience_Count__c": 70.0,
+          "Eligible_Count__c": 70.0,
+          "Status__c": "Approved"
+        }
+      ],
+      "salesforce_findings": [
+        {
+          "attributes": {
+            "type": "Fairgate_Finding__c",
+            "url": "/services/data/v66.0/sobjects/Fairgate_Finding__c/a09Qy00000TgMY8IAN"
+          },
+          "Id": "a09Qy00000TgMY8IAN",
+          "Rule__c": "CONSENT_OPTOUT",
+          "Affected_Count__c": 20.0,
+          "Resolved__c": true
+        },
+        {
+          "attributes": {
+            "type": "Fairgate_Finding__c",
+            "url": "/services/data/v66.0/sobjects/Fairgate_Finding__c/a09Qy00000TgMY9IAN"
+          },
+          "Id": "a09Qy00000TgMY9IAN",
+          "Rule__c": "CONSENT_MISSING",
+          "Affected_Count__c": 10.0,
+          "Resolved__c": true
+        },
+        {
+          "attributes": {
+            "type": "Fairgate_Finding__c",
+            "url": "/services/data/v66.0/sobjects/Fairgate_Finding__c/a09Qy00000TgMYAIA3"
+          },
+          "Id": "a09Qy00000TgMYAIA3",
+          "Rule__c": "CLAIM_primary_0",
+          "Affected_Count__c": 1.0,
+          "Resolved__c": true
+        },
+        {
+          "attributes": {
+            "type": "Fairgate_Finding__c",
+            "url": "/services/data/v66.0/sobjects/Fairgate_Finding__c/a09Qy00000TgMYBIA3"
+          },
+          "Id": "a09Qy00000TgMYBIA3",
+          "Rule__c": "LANG_ar",
+          "Affected_Count__c": 30.0,
+          "Resolved__c": true
+        }
+      ],
+      "salesforce_approvals": [
+        {
+          "attributes": {
+            "type": "Fairgate_Approval__c",
+            "url": "/services/data/v66.0/sobjects/Fairgate_Approval__c/a05Qy00001j90snIAA"
+          },
+          "Id": "a05Qy00001j90snIAA",
+          "Decision__c": "approved",
+          "Reviewer__c": "005Qy00001j8cdZIAQ",
+          "Version__c": 2.0
+        }
+      ],
+      "salesforce_campaign_active": false,
+      "messages_sent": 0,
+      "verified": true
+    },
+    "connected_browser": {
+      "routes": [
+        "/",
+        "/campaigns",
+        "/campaigns/2",
+        "/audit",
+        "/remediation",
+        "/governance",
+        "/history",
+        "/integrations",
+        "/agentforce",
+        "/reports",
+        "/settings"
+      ],
+      "page_errors": [],
+      "live_salesforce": true,
+      "auth": "QA session derived server-side from completed real owner OAuth, live org/permission verified; browser OAuth itself completed manually.",
+      "agent_reply": "The actual campaign subject is: \"Votre avenir commence ici\". The total recipient count for this campaign is 70.\n\nWould you like more details about this campaign or its governance status?",
+      "passed": true
+    },
+    "demo_browser": {
+      "result": "passed",
+      "journey": [
+        "dashboard",
+        "all navigation",
+        "honest integration status",
+        "audit",
+        "four dynamic findings",
+        "individual correction selection",
+        "apply",
+        "70 recipients",
+        "reaudit risk 0",
+        "human approval",
+        "persistent reload",
+        "audit trail",
+        "campaign create/search/edit",
+        "reset",
+        "390px responsive viewport"
+      ],
+      "browser_errors": [],
+      "screenshots": "artifacts"
+    },
+    "enterprise_browser": {
+      "result": "passed",
+      "real_local_backend_checks": [
+        "new enterprise navigation",
+        "truthful unavailable Agentforce",
+        "disabled unconfigured Salesforce operations",
+        "PDF and JSON downloads",
+        "all 11 routes at 390px",
+        "mobile navigation"
+      ],
+      "controlled_mock_checks": [
+        "HTTP 503 error state"
+      ],
+      "javascript_errors": [],
+      "live_salesforce": false,
+      "live_agentforce": false
+    }
+  }
+}

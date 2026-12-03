@@ -4,7 +4,7 @@ IT-Minds · Deloitte Salesforce Hackathon PFE FY27. Independent governance for A
 
 The enterprise development branch preserves the original working workflow and adds a light workspace, React Router, typed API client, Salesforce user OAuth/PKCE sessions, permission-aware operations, versioned CRM import/refresh, approved-only writeback, Agent API sessions, restricted Apex actions, migrations and PDF/JSON evidence exports.
 
-**Current verification:** local tests/build/browser checks pass; no authorized Salesforce org or real Agentforce agent has yet been verified. The UI displays unavailable/unconfigured states honestly. Source code or mocked success is not proof of deployment. Read [report.md](report.md) and [verification](docs/verification.md) for exact state.
+**Current verification:** the authorized free Developer Edition is connected, synthetic CRM campaigns imported, the real FAIRGATE Agentforce agent deployed and exercised, and owner-approved evidence written back and queried in Salesforce. Backend tests, build and local browser checks pass. See [verification](docs/verification.md) for exact live versus mocked evidence and remaining prototype limits.
 
 ## Run the free local demo
 
@@ -21,7 +21,7 @@ cp .env.example .env
 .venv/bin/python scripts/dev.py
 ```
 
-Open **http://127.0.0.1:3001/demo**. API docs: **http://127.0.0.1:8000/docs**. The launcher selects nearby free ports in demo mode and prints actual URLs; Ctrl-C stops both services. Connected mode keeps fixed configured ports because OAuth and bridge endpoints must match.
+Open **http://localhost:3001/demo**. API docs: **http://127.0.0.1:8000/docs**. The launcher selects nearby free ports in demo mode and prints actual URLs; Ctrl-C stops both services. Connected mode keeps fixed configured ports because OAuth and bridge endpoints must match.
 
 Separate terminals:
 
@@ -44,6 +44,20 @@ The engine is deterministic; it is not an LLM. Agentforce is the separate conver
 
 Overview, Campaigns/detail, Audit Center, Remediation, Governance, History, Salesforce Integration Center, Agentforce Workspace, Reports & Evidence, Settings, and Live Demo. All metrics and evidence use persisted records. The Agentforce screen never substitutes a fake reply for an unavailable connection.
 
+## Run this machine’s configured connected workspace
+
+Private `.env` currently selects the isolated connected database. Start with `.venv/bin/python scripts/dev.py`, then open **http://localhost:3001** and sign in with Salesforce. Existing draft/history data persists. `/demo` reset is available only in isolated demo mode.
+
+For real Agentforce tool calls, keep the restricted proxy and HTTPS bridge running (free tunnel provisioning can be rate-limited; use the documented SSH fallback) as described in [Agentforce setup](docs/agentforce.md). Only port 8001 is tunneled. Restarting a quick tunnel requires updating the Named Credential. Never expose ports 8000 or 3001 publicly.
+
+To run a separate synthetic demo without replacing private connected configuration:
+
+```bash
+APP_MODE=demo DATABASE_URL=sqlite:///./backend/fairgate.db .venv/bin/python scripts/dev.py
+```
+
+Stop the connected services first or use the actual alternative ports printed by the demo launcher.
+
 ## Connect Salesforce and Agentforce
 
 1. Create/reuse the official [free Agentforce-enabled Developer Edition](https://developer.salesforce.com/free-trials). Complete personal signup, CAPTCHA/email verification and password setup directly in Salesforce.
@@ -52,7 +66,7 @@ Overview, Campaigns/detail, Audit Center, Remediation, Governance, History, Sale
 4. Configure the External Client App and run `.venv/bin/python scripts/configure.py` locally; secrets stay in `.env` with 0600 permissions. Use the separate connected database. Start the app and sign in through Salesforce OAuth.
 5. Explicitly seed synthetic org data only when desired: `.venv/bin/python scripts/seed_salesforce.py --target-org fairgate-dev --confirm-synthetic-seed`.
 6. Import the Salesforce campaign through the authenticated Integration Center. Configure the restricted HTTPS bridge/Named Credential, validate/publish/activate the custom agent, and configure its actual ID.
-7. Execute real agent/action calls, human review and explicit evidence sync. These live steps remain pending; never call them complete based on mocks.
+7. Execute real agent/action calls, human review and explicit evidence sync. This workflow has been live-verified in the authorized development org; a fresh clone still needs its own private configuration and authorization.
 
 Detailed guides: [Salesforce](docs/salesforce.md), [Agentforce](docs/agentforce.md), [security](docs/security.md), [architecture](docs/architecture.md).
 
@@ -86,4 +100,4 @@ Browser screenshots/downloads are in ignored `artifacts/`. A manually triggered 
 
 ## Limits that remain
 
-Live org signup/authorization, Apex deployment/tests, Agent Script compilation/publication, ECA/Named Credential permissions, real Agent API sessions and actual Salesforce writeback need authorized live verification. The application is a single-org workspace with shared local read access among its authorized readers; per-campaign local ACLs, multi-tenancy, durable jobs and production hosting are not implemented. Legacy form state still has some broad TypeScript types. Deterministic claim/language/accessibility checks are deliberately limited; supplied evidence is user-attested, not independently fact-checked. No additional paid AI API is used.
+The connected setup has real-org evidence, but remains a development prototype. Free HTTPS tunnel hostnames change when restarted and require updating the Named Credential. Agentforce responses can be inaccurate; deterministic audits and human decisions remain authoritative. Unrelated Salesforce sample-app tests fail; FAIRGATE's targeted Apex tests pass. Single-org workspace readers share imported data; per-campaign local ACLs, multi-tenancy, durable jobs and production hosting are not implemented. Legacy form state retains broad types. PDF Arabic shaping is limited; JSON preserves multilingual evidence. No paid AI API is used.

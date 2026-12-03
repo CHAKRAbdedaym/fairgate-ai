@@ -43,8 +43,12 @@
   "messages_sent": 0,
   "user_account_report": {
     "created_in_regular_browser": true,
+    "reported_url": "trailhead.salesforce.com/promo/orgs/agentforce-for-trailhead",
     "developer_org_verified": false,
-    "cli_login_attempt": "SOCKET_TIMEOUT",
-    "next_step": "Identify actual org domain and retry official authorization"
+    "cli_login_attempts": [
+      "SOCKET_TIMEOUT",
+      "CannotOpenBrowserError with explicit chrome browser flag"
+    ],
+    "next_step": "Complete actual Developer Edition org provisioning from Trailhead, then authorize using the system default browser"
   }
 }
